@@ -1,0 +1,149 @@
+import type { DrumVoice } from '../project/schema';
+
+/**
+ * Every sound in v1 is synthesized here with plain Web Audio, so Loopwise owns it outright
+ * (no sample licences) and the same code runs live and in offline export rendering.
+ */
+
+const noiseCache = new WeakMap<BaseAudioContext, AudioBuffer>();
+
+function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
+  let buf = noiseCache.get(ctx);
+  if (!buf) {
+    buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.5), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    // Deterministic noise so exports are identical every time.
+    let seed = 22222;
+    for (let i = 0; i < data.length; i++) {
+      seed = (seed * 16807) % 2147483647;
+      data[i] = (seed / 2147483647) * 2 - 1;
+    }
+    noiseCache.set(ctx, buf);
+  }
+  return buf;
+}
+
+function envGain(ctx: BaseAudioContext, out: AudioNode, time: number, peak: number, decay: number, attack = 0.001) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, time);
+  g.gain.linearRampToValueAtTime(peak, time + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + attack + decay);
+  g.connect(out);
+  return g;
+}
+
+function noise(ctx: BaseAudioContext, time: number, dur: number) {
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(ctx);
+  // Offset into the noise varies per hit (so repeats don't sound identical) but stays deterministic.
+  src.start(time, (time * 7.31) % 1);
+  src.stop(time + dur);
+  return src;
+}
+
+export function triggerDrum(ctx: BaseAudioContext, out: AudioNode, voice: DrumVoice, time: number, velocity: number) {
+  const v = Math.max(0, Math.min(1, velocity));
+  switch (voice) {
+    case 'kick': {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, time);
+      osc.frequency.exponentialRampToValueAtTime(48, time + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(42, time + 0.4);
+      const g = envGain(ctx, out, time, 1.0 * v, 0.42, 0.002);
+      osc.connect(g);
+      osc.start(time);
+      osc.stop(time + 0.5);
+      // Click transient so the kick cuts through on small speakers.
+      const click = noise(ctx, time, 0.01);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2500;
+      click.connect(hp).connect(envGain(ctx, out, time, 0.25 * v, 0.008));
+      break;
+    }
+    case 'snare': {
+      const body = ctx.createOscillator();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(220, time);
+      body.frequency.exponentialRampToValueAtTime(170, time + 0.08);
+      body.connect(envGain(ctx, out, time, 0.45 * v, 0.12));
+      body.start(time);
+      body.stop(time + 0.2);
+      const n = noise(ctx, time, 0.25);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'highpass';
+      bp.frequency.value = 1800;
+      n.connect(bp).connect(envGain(ctx, out, time, 0.5 * v, 0.18));
+      break;
+    }
+    case 'clap': {
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1400;
+      bp.Q.value = 1.2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, time);
+      // Three quick bursts then a tail: the "many hands" sound of a clap.
+      const bursts = [0, 0.011, 0.022];
+      for (const b of bursts) {
+        g.gain.setValueAtTime(0.75 * v, time + b);
+        g.gain.exponentialRampToValueAtTime(0.08 * v, time + b + 0.009);
+      }
+      g.gain.setValueAtTime(0.5 * v, time + 0.031);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
+      const n = noise(ctx, time, 0.25);
+      n.connect(bp).connect(g).connect(out);
+      break;
+    }
+    case 'closedHat':
+    case 'openHat': {
+      const open = voice === 'openHat';
+      const n = noise(ctx, time, open ? 0.45 : 0.08);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = open ? 7000 : 8000;
+      const peak = ctx.createBiquadFilter();
+      peak.type = 'peaking';
+      peak.frequency.value = 10000;
+      peak.gain.value = 6;
+      n.connect(hp).connect(peak).connect(envGain(ctx, out, time, (open ? 0.32 : 0.3) * v, open ? 0.38 : 0.045));
+      break;
+    }
+  }
+}
+
+/** A round sub bass: sine plus a little saturation-like triangle for audibility on laptop speakers. */
+export function triggerBass(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  time: number,
+  velocity: number,
+  frequency: number,
+  duration: number,
+) {
+  const v = Math.max(0, Math.min(1, velocity));
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 400;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, time);
+  g.gain.linearRampToValueAtTime(0.6 * v, time + 0.006);
+  g.gain.setValueAtTime(0.6 * v, time + Math.max(0.01, duration - 0.03));
+  g.gain.linearRampToValueAtTime(0, time + duration);
+  lp.connect(g).connect(out);
+  const sine = ctx.createOscillator();
+  sine.type = 'sine';
+  sine.frequency.value = frequency;
+  const tri = ctx.createOscillator();
+  tri.type = 'triangle';
+  tri.frequency.value = frequency * 2;
+  const triGain = ctx.createGain();
+  triGain.gain.value = 0.18;
+  sine.connect(lp);
+  tri.connect(triGain).connect(lp);
+  for (const o of [sine, tri]) {
+    o.start(time);
+    o.stop(time + duration + 0.01);
+  }
+}

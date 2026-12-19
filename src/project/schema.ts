@@ -1,0 +1,124 @@
+import type { MusicalKey } from '../music/keys';
+
+/** A versioned, plain-JSON project document. Bump `version` and add a migration when the shape changes. */
+
+export const STEPS = 16;
+export const STEPS_PER_BEAT = 4;
+export const BEATS_PER_BAR = 4;
+
+export type DrumVoice = 'kick' | 'snare' | 'clap' | 'closedHat' | 'openHat';
+export type TrackId = DrumVoice | 'bass';
+
+export const TRACKS: { id: TrackId; label: string; kind: 'drum' | 'bass' }[] = [
+  { id: 'kick', label: 'Kick', kind: 'drum' },
+  { id: 'clap', label: 'Clap', kind: 'drum' },
+  { id: 'snare', label: 'Snare', kind: 'drum' },
+  { id: 'closedHat', label: 'Closed hat', kind: 'drum' },
+  { id: 'openHat', label: 'Open hat', kind: 'drum' },
+  { id: 'bass', label: 'Sub bass', kind: 'bass' },
+];
+
+export const TRACK_IDS: TrackId[] = TRACKS.map((t) => t.id);
+export const DRUM_IDS: DrumVoice[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat'];
+
+/** One row per track, one velocity (0 = off, up to 1) per 16th-note step. */
+export type Pattern = Record<TrackId, number[]>;
+
+export interface Project {
+  version: 1;
+  title: string;
+  artist: string;
+  styleId: string;
+  bpm: number;
+  /** 0-0.5: how far every second 16th is pushed late, as a fraction of a 16th. */
+  swing: number;
+  key: MusicalKey;
+  pattern: Pattern;
+  mutes: Record<TrackId, boolean>;
+}
+
+export const VELOCITY_LEVELS = [1, 0.7, 0.45] as const;
+
+export function emptyPattern(): Pattern {
+  const p = {} as Pattern;
+  for (const id of TRACK_IDS) p[id] = new Array(STEPS).fill(0);
+  return p;
+}
+
+export function noMutes(): Record<TrackId, boolean> {
+  const m = {} as Record<TrackId, boolean>;
+  for (const id of TRACK_IDS) m[id] = false;
+  return m;
+}
+
+export function newProject(partial: Partial<Project> = {}): Project {
+  return {
+    version: 1,
+    title: 'Untitled groove',
+    artist: 'Loopwise producer',
+    styleId: 'house',
+    bpm: 124,
+    swing: 0,
+    key: { tonic: 9, mode: 'minor' },
+    pattern: emptyPattern(),
+    mutes: noMutes(),
+    ...partial,
+  };
+}
+
+/** Build a pattern from step lists, e.g. { kick: [0, 4, 8, 12] }. Steps are 0-based. */
+export function patternFrom(hits: Partial<Record<TrackId, number[] | Record<number, number>>>): Pattern {
+  const p = emptyPattern();
+  for (const id of TRACK_IDS) {
+    const h = hits[id];
+    if (!h) continue;
+    if (Array.isArray(h)) for (const s of h) p[id][s] = 1;
+    else for (const [s, v] of Object.entries(h)) p[id][Number(s)] = v;
+  }
+  return p;
+}
+
+export function hitSteps(row: number[]): number[] {
+  const out: number[] = [];
+  row.forEach((v, i) => {
+    if (v > 0) out.push(i);
+  });
+  return out;
+}
+
+/** Repair anything loaded from storage so old or partial data can't crash the app. */
+export function normalizeProject(raw: unknown): Project {
+  const base = newProject();
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<Project>;
+  const pattern = emptyPattern();
+  for (const id of TRACK_IDS) {
+    const row = r.pattern?.[id];
+    if (Array.isArray(row)) {
+      for (let i = 0; i < STEPS; i++) {
+        const v = Number(row[i]);
+        pattern[id][i] = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
+      }
+    }
+  }
+  const mutes = noMutes();
+  for (const id of TRACK_IDS) mutes[id] = Boolean(r.mutes?.[id]);
+  return {
+    ...base,
+    title: typeof r.title === 'string' ? r.title : base.title,
+    artist: typeof r.artist === 'string' ? r.artist : base.artist,
+    styleId: typeof r.styleId === 'string' ? r.styleId : base.styleId,
+    bpm: clampBpm(Number(r.bpm) || base.bpm),
+    swing: Math.min(0.5, Math.max(0, Number(r.swing) || 0)),
+    key:
+      r.key && typeof r.key.tonic === 'number' && (r.key.mode === 'major' || r.key.mode === 'minor')
+        ? { tonic: ((r.key.tonic % 12) + 12) % 12, mode: r.key.mode }
+        : base.key,
+    pattern,
+    mutes,
+  };
+}
+
+export function clampBpm(bpm: number): number {
+  return Math.min(200, Math.max(60, Math.round(bpm)));
+}

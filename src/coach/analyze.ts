@@ -1,0 +1,225 @@
+import { DRUM_IDS, hitSteps, TRACKS, type Project, type TrackId } from '../project/schema';
+import type { StyleGuide } from '../styles';
+
+/**
+ * The coach reads the project itself (not just audio), so it can point at exact steps.
+ * Each rule is a pure function: (project, style) -> findings. Add a rule by adding to RULES.
+ */
+
+export type Severity = 1 | 2 | 3;
+
+export interface Finding {
+  id: string;
+  severity: Severity;
+  title: string;
+  /** Why this matters, in plain language. */
+  why: string;
+  /** What to try. */
+  fix: string;
+  /** Cells to highlight when the learner presses "Show me". */
+  highlight?: { track: TrackId; steps: number[] }[];
+}
+
+export interface Strength {
+  id: string;
+  text: string;
+}
+
+export interface CoachReport {
+  score: number;
+  findings: Finding[];
+  top: Finding[];
+  strengths: Strength[];
+}
+
+type Rule = (p: Project, s: StyleGuide) => Finding | Finding[] | null;
+
+const stepList = (steps: number[]) => steps.map((s) => s + 1).join(', ');
+const label = (id: TrackId) => TRACKS.find((t) => t.id === id)?.label ?? id;
+const active = (p: Project, id: TrackId) => (p.mutes[id] ? [] : hitSteps(p.pattern[id]));
+
+export const RULES: Record<string, Rule> = {
+  empty(p) {
+    const any = [...DRUM_IDS, 'bass' as const].some((id) => active(p, id).length > 0);
+    if (any) return null;
+    return {
+      id: 'empty',
+      severity: 3,
+      title: 'Start with a kick',
+      why: 'Every dance track is built on the kick drum. Get it right first and everything else sits on top of it.',
+      fix: 'Click step 1 on the Kick row, then steps 5, 9 and 13.',
+      highlight: [{ track: 'kick', steps: [0, 4, 8, 12] }],
+    };
+  },
+
+  tempo(p, s) {
+    if (p.bpm >= s.tempo.min && p.bpm <= s.tempo.max) return null;
+    return {
+      id: 'tempo',
+      severity: 2,
+      title: `${p.bpm} BPM is outside the ${s.name} range`,
+      why: `${s.name} usually sits between ${s.tempo.min} and ${s.tempo.max} BPM. DJs mix tracks at similar tempos. Far outside the range, your track won't blend with other ${s.name} records.`,
+      fix: `Set the tempo to around ${s.tempo.typical} BPM.`,
+    };
+  },
+
+  downbeat(p) {
+    const kicks = active(p, 'kick');
+    if (kicks.length === 0 || kicks.includes(0)) return null;
+    return {
+      id: 'downbeat',
+      severity: 3,
+      title: 'No kick on the "1"',
+      why: 'The first beat of the bar is where DJs line up the beatgrid and where dancers feel the loop restart. Without it the groove feels like it starts in the wrong place.',
+      fix: 'Add a kick on step 1.',
+      highlight: [{ track: 'kick', steps: [0] }],
+    };
+  },
+
+  fourOnTheFloor(p, s) {
+    if (!s.kickSteps) return null;
+    const kicks = active(p, 'kick');
+    if (kicks.length === 0) return null;
+    const missing = s.kickSteps.filter((x) => !kicks.includes(x));
+    if (missing.length === 0 || missing.includes(0)) return null; // downbeat rule covers step 1
+    return {
+      id: 'fourOnTheFloor',
+      severity: 2,
+      title: `Kick missing on step ${stepList(missing)}`,
+      why: `${s.name} keeps one kick on every beat. A missing kick makes the groove stumble, and it is hard to beatmatch.`,
+      fix: `Add kicks on steps ${stepList(missing)}.`,
+      highlight: [{ track: 'kick', steps: missing }],
+    };
+  },
+
+  backbeat(p, s) {
+    if (!s.backbeatSteps) return null;
+    if (active(p, 'kick').length === 0) return null;
+    const hits = new Set([...active(p, 'clap'), ...active(p, 'snare')]);
+    const missing = s.backbeatSteps.filter((x) => !hits.has(x));
+    if (missing.length === 0) return null;
+    return {
+      id: 'backbeat',
+      severity: 2,
+      title: 'No backbeat on beats 2 and 4',
+      why: 'A clap or snare on beats 2 and 4 is the "backbeat". It gives the groove its bounce and something to clap along to.',
+      fix: `Put a clap on step ${stepList(missing)}.`,
+      highlight: [{ track: 'clap', steps: missing }],
+    };
+  },
+
+  noHats(p) {
+    if (active(p, 'kick').length === 0) return null;
+    if (active(p, 'closedHat').length + active(p, 'openHat').length > 0) return null;
+    return {
+      id: 'noHats',
+      severity: 1,
+      title: 'Add some hats for drive',
+      why: 'Hi-hats fill the space between kicks and give the track forward motion. Without them the beat feels empty.',
+      fix: 'Try closed hats on the off-beats: steps 3, 7, 11 and 15.',
+      highlight: [{ track: 'closedHat', steps: [2, 6, 10, 14] }],
+    };
+  },
+
+  kickBassClash(p) {
+    const kicks = new Set(active(p, 'kick'));
+    const clashes = active(p, 'bass').filter((s) => kicks.has(s));
+    if (clashes.length === 0) return null;
+    return {
+      id: 'kickBassClash',
+      severity: clashes.length >= 2 ? 3 : 2,
+      title: `Bass and kick hit together on step ${stepList(clashes)}`,
+      why: 'Kick and bass both live in the low end (below ~120 Hz). When they hit at the same moment they fight for the same space and the mix turns muddy, especially on club systems.',
+      fix: 'Move those bass notes to the off-beats (steps 3, 7, 11, 15), so kick and bass take turns. Later you will learn sidechain compression for the same job.',
+      highlight: [
+        { track: 'bass', steps: clashes },
+        { track: 'kick', steps: clashes },
+      ],
+    };
+  },
+
+  hatChoke(p) {
+    const closed = new Set(active(p, 'closedHat'));
+    const both = active(p, 'openHat').filter((s) => closed.has(s));
+    if (both.length === 0) return null;
+    return {
+      id: 'hatChoke',
+      severity: 1,
+      title: `Open and closed hat on the same step (${stepList(both)})`,
+      why: 'On a real drum kit they are the same cymbal. Playing both at once sounds unnatural and smears the groove.',
+      fix: 'Pick one per step: open hats on the off-beats, closed hats elsewhere.',
+      highlight: [
+        { track: 'openHat', steps: both },
+        { track: 'closedHat', steps: both },
+      ],
+    };
+  },
+
+  robotic(p) {
+    const out: Finding[] = [];
+    for (const id of ['closedHat', 'openHat'] as const) {
+      const vels = active(p, id).map((s) => p.pattern[id][s]);
+      if (vels.length >= 6 && vels.every((v) => v === vels[0])) {
+        out.push({
+          id: `robotic-${id}`,
+          severity: 1,
+          title: `Every ${label(id).toLowerCase()} hits at the same volume`,
+          why: 'Drummers never hit every note equally. Identical velocities sound robotic. Accents make a groove feel human.',
+          fix: 'Right-click (or Shift-click) some hats to make them quieter. Try loud off-beats and soft notes in between.',
+          highlight: [{ track: id, steps: active(p, id) }],
+        });
+      }
+    }
+    return out;
+  },
+
+  busy(p) {
+    const out: Finding[] = [];
+    for (const id of ['kick', 'clap', 'snare', 'bass'] as const) {
+      const n = active(p, id).length;
+      if (n > 10) {
+        out.push({
+          id: `busy-${id}`,
+          severity: 1,
+          title: `The ${label(id).toLowerCase()} is very busy (${n} of 16 steps)`,
+          why: 'Space is part of the groove. When a part plays almost every step, nothing stands out and the low end gets crowded.',
+          fix: 'Remove some hits and listen for which ones you miss. Keep those.',
+          highlight: [{ track: id, steps: active(p, id) }],
+        });
+      }
+    }
+    return out;
+  },
+};
+
+const WEIGHT: Record<Severity, number> = { 3: 22, 2: 12, 1: 5 };
+
+function strengths(p: Project, s: StyleGuide, findings: Finding[]): Strength[] {
+  const has = (id: string) => findings.some((f) => f.id === id || f.id.startsWith(id + '-'));
+  const out: Strength[] = [];
+  if (has('empty')) return out;
+  if (!has('tempo')) out.push({ id: 'tempo', text: `Tempo sits in the ${s.name} range.` });
+  if (s.kickSteps && !has('downbeat') && !has('fourOnTheFloor') && active(p, 'kick').length > 0)
+    out.push({ id: 'kick', text: 'Solid four-on-the-floor kick.' });
+  if (active(p, 'bass').length > 0 && !has('kickBassClash')) out.push({ id: 'bass', text: 'Bass and kick take turns: clean low end.' });
+  if (!has('robotic') && active(p, 'closedHat').length + active(p, 'openHat').length >= 4)
+    out.push({ id: 'dynamics', text: 'Hat velocities vary, so the groove feels human.' });
+  return out;
+}
+
+export function analyze(project: Project, style: StyleGuide): CoachReport {
+  const findings: Finding[] = [];
+  for (const rule of Object.values(RULES)) {
+    const r = rule(project, style);
+    if (Array.isArray(r)) findings.push(...r);
+    else if (r) findings.push(r);
+  }
+  findings.sort((a, b) => b.severity - a.severity);
+  const penalty = findings.reduce((n, f) => n + WEIGHT[f.severity], 0);
+  return {
+    score: Math.max(0, 100 - penalty),
+    findings,
+    top: findings.slice(0, 3),
+    strengths: strengths(project, style, findings),
+  };
+}

@@ -12,6 +12,7 @@
   --bad: #f87171;
   --drum: #ff7a45;
   --bass: #60a5fa;
+  --keys: #a78bfa;
   --drums: #3a3f4c;
   --drums2: #5b4a3e;
   --full: #a8552f;
@@ -171,3 +172,39 @@ details summary { cursor: pointer; color: var(--accent2); }
 .lufs { display: flex; align-items: baseline; gap: 0.6rem; }
 .lufs b { font-size: 1.15rem; }
 .lufs span { color: var(--accent2); font-size: 0.85rem; }
+
+/* Piano roll */
+.piano-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.field.inline { flex-direction: row; align-items: center; gap: 0.35rem; }
+.palette { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0 0.3rem; align-items: stretch; }
+.seg { display: inline-flex; margin-right: 0.4rem; }
+.seg button { border-radius: 0; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+.seg button:first-child { border-radius: 8px 0 0 8px; }
+.seg button:last-child { border-radius: 0 8px 8px 0; }
+.seg button.on { background: var(--accent2); color: #221a00; border-color: var(--accent2); }
+.chord-btn { display: flex; flex-direction: column; align-items: center; padding: 0.25rem 0.55rem; min-width: 58px; font-size: 0.85rem; line-height: 1.2; }
+.chord-btn .numeral { font-size: 0.72rem; color: var(--muted); }
+.chord-btn.on { border-color: var(--keys); background: #2a2340; }
+.chord-btn.on .numeral { color: var(--keys); }
+.piano-help { margin: 0.3rem 0 0.6rem; }
+.roll-scroll { overflow-x: auto; }
+.roll { display: grid; grid-template-columns: 44px 1fr; min-width: calc(44px + var(--cols) * 14px); }
+.roll-labels { display: flex; flex-direction: column; }
+.chord-names-spacer, .chord-names { height: 20px; }
+.pitch-label { height: 13px; font-size: 0.62rem; line-height: 13px; color: var(--muted); padding-right: 4px; text-align: right; }
+.pitch-label.root { color: var(--keys); font-weight: 700; }
+.roll-body { position: relative; }
+.chord-names { position: relative; }
+.chord-names span { position: absolute; top: 0; font-size: 0.75rem; font-weight: 600; color: var(--keys); white-space: nowrap; padding-left: 2px; }
+.roll-grid { position: relative; }
+.roll-row { display: grid; grid-template-columns: repeat(var(--cols), 1fr); height: 13px; background: #1f2430; }
+.roll-row.out { background: #161920; }
+.roll-cell { height: 13px; padding: 0; border: none; border-radius: 0; border-left: 1px solid #262b36; background: transparent; min-width: 0; }
+.roll-cell.beat { border-left-color: #343a48; }
+.roll-cell.bar { border-left: 1px solid #586075; }
+.roll-cell:hover { background: rgba(167, 139, 250, 0.25); }
+.roll-cell.hl { background: rgba(255, 209, 102, 0.18); }
+.roll-playhead { position: absolute; top: 0; bottom: 0; background: rgba(255, 209, 102, 0.16); pointer-events: none; }
+.roll-note { position: absolute; padding: 0; border-radius: 3px; background: var(--keys); border: 1px solid #c4b5fd; }
+.roll-note.out { background: var(--bad); border-color: #fecaca; }
+.roll-note.muted { opacity: 0.35; }

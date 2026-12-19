@@ -148,3 +148,47 @@ export function triggerBass(
     o.stop(time + duration + 0.01);
   }
 }
+
+/**
+ * A soft electric-piano style keys voice: two slightly detuned oscillators through a warm
+ * low-pass filter, with a quick attack and a gentle decay. Good for R&B chords and house stabs.
+ */
+export function triggerKeys(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  time: number,
+  frequency: number,
+  velocity: number,
+  duration: number,
+) {
+  const v = Math.max(0, Math.min(1, velocity)) * 0.16;
+  const release = 0.25;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(900 + 2600 * velocity, time);
+  lp.frequency.exponentialRampToValueAtTime(700, time + Math.min(1.2, duration + release));
+  lp.Q.value = 0.7;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, time);
+  g.gain.linearRampToValueAtTime(v, time + 0.008);
+  g.gain.exponentialRampToValueAtTime(v * 0.55, time + 0.35);
+  g.gain.setValueAtTime(v * 0.55, time + Math.max(0.36, duration));
+  g.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(0.36, duration) + release);
+  lp.connect(g).connect(out);
+  const end = time + Math.max(0.36, duration) + release + 0.02;
+  for (const [type, detune, level] of [
+    ['triangle', -6, 1],
+    ['sine', 7, 0.8],
+    ['sine', 1200, 0.12], // a touch of the octave for shimmer
+  ] as const) {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.value = frequency;
+    o.detune.value = detune;
+    const og = ctx.createGain();
+    og.gain.value = level;
+    o.connect(og).connect(lp);
+    o.start(time);
+    o.stop(end);
+  }
+}

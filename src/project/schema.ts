@@ -1,4 +1,7 @@
 import type { MusicalKey } from '../music/keys';
+import type { Note } from '../music/chords';
+
+export type { Note } from '../music/chords';
 
 /** A versioned, plain-JSON project document. Bump `version` and add a migration when the shape changes. */
 
@@ -8,6 +11,12 @@ export const BEATS_PER_BAR = 4;
 
 export type DrumVoice = 'kick' | 'snare' | 'clap' | 'closedHat' | 'openHat';
 export type TrackId = DrumVoice | 'bass';
+/** Everything that can be muted or switched on per arrangement section: step tracks plus the piano-roll keys. */
+export type PartId = TrackId | 'keys';
+export const PART_IDS: PartId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys'];
+
+/** How many bars the chord (keys) loop can be. Drums always loop every bar. */
+export const HARMONY_BAR_OPTIONS = [1, 2, 4] as const;
 
 export const TRACKS: { id: TrackId; label: string; kind: 'drum' | 'bass' }[] = [
   { id: 'kick', label: 'Kick', kind: 'drum' },
@@ -25,7 +34,7 @@ export const DRUM_IDS: DrumVoice[] = ['kick', 'snare', 'clap', 'closedHat', 'ope
 export type Pattern = Record<TrackId, number[]>;
 
 export interface Project {
-  version: 1;
+  version: 2;
   title: string;
   artist: string;
   styleId: string;
@@ -34,7 +43,10 @@ export interface Project {
   swing: number;
   key: MusicalKey;
   pattern: Pattern;
-  mutes: Record<TrackId, boolean>;
+  /** Piano-roll notes (keys / chords), looping every `harmonyBars` bars. */
+  notes: Note[];
+  harmonyBars: number;
+  mutes: Record<PartId, boolean>;
 }
 
 export const VELOCITY_LEVELS = [1, 0.7, 0.45] as const;
@@ -45,15 +57,15 @@ export function emptyPattern(): Pattern {
   return p;
 }
 
-export function noMutes(): Record<TrackId, boolean> {
-  const m = {} as Record<TrackId, boolean>;
-  for (const id of TRACK_IDS) m[id] = false;
+export function noMutes(): Record<PartId, boolean> {
+  const m = {} as Record<PartId, boolean>;
+  for (const id of PART_IDS) m[id] = false;
   return m;
 }
 
 export function newProject(partial: Partial<Project> = {}): Project {
   return {
-    version: 1,
+    version: 2,
     title: 'Untitled groove',
     artist: 'Loopwise producer',
     styleId: 'house',
@@ -61,6 +73,8 @@ export function newProject(partial: Partial<Project> = {}): Project {
     swing: 0,
     key: { tonic: 9, mode: 'minor' },
     pattern: emptyPattern(),
+    notes: [],
+    harmonyBars: 4,
     mutes: noMutes(),
     ...partial,
   };
@@ -102,7 +116,21 @@ export function normalizeProject(raw: unknown): Project {
     }
   }
   const mutes = noMutes();
-  for (const id of TRACK_IDS) mutes[id] = Boolean(r.mutes?.[id]);
+  for (const id of PART_IDS) mutes[id] = Boolean((r.mutes as Record<string, unknown> | undefined)?.[id]);
+  // Version 1 projects had no notes; anything malformed is dropped.
+  const harmonyBars = HARMONY_BAR_OPTIONS.includes(Number(r.harmonyBars) as 1) ? Number(r.harmonyBars) : base.harmonyBars;
+  const loopSteps = harmonyBars * STEPS;
+  const notes: Note[] = Array.isArray(r.notes)
+    ? r.notes
+        .filter((n) => n && [n.step, n.pitch, n.length, n.velocity].every((x) => Number.isFinite(Number(x))))
+        .map((n) => ({
+          step: Math.round(Number(n.step)),
+          pitch: Math.round(Number(n.pitch)),
+          length: Math.max(1, Math.round(Number(n.length))),
+          velocity: Math.min(1, Math.max(0.05, Number(n.velocity))),
+        }))
+        .filter((n) => n.step >= 0 && n.step < loopSteps && n.pitch >= 24 && n.pitch <= 96)
+    : [];
   return {
     ...base,
     title: typeof r.title === 'string' ? r.title : base.title,
@@ -115,6 +143,8 @@ export function normalizeProject(raw: unknown): Project {
         ? { tonic: ((r.key.tonic % 12) + 12) % 12, mode: r.key.mode }
         : base.key,
     pattern,
+    notes,
+    harmonyBars,
     mutes,
   };
 }

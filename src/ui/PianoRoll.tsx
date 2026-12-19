@@ -1,0 +1,211 @@
+import { useMemo, useState, type MouseEvent } from 'react';
+import { chordGroups, diatonicChords, inKey, nameChord, type ChordSize, type DiatonicChord } from '../music/chords';
+import { midiToFrequency, spell } from '../music/keys';
+import { HARMONY_BAR_OPTIONS, STEPS } from '../project/schema';
+import { useStore } from '../project/store';
+import { getStyle } from '../styles';
+import { triggerKeys } from '../engine/voices';
+import { player } from './usePlayer';
+
+const LOW = 48; // C3
+const HIGH = 76; // E5: room for 9th chords on top of an octave-3 root
+const PITCHES = Array.from({ length: HIGH - LOW + 1 }, (_, i) => HIGH - i);
+const LENGTHS = [
+  { steps: 1, label: '1/16' },
+  { steps: 2, label: '1/8' },
+  { steps: 4, label: '1 beat' },
+  { steps: 8, label: '½ bar' },
+  { steps: 16, label: '1 bar' },
+];
+const SIZES: { size: ChordSize; label: string }[] = [
+  { size: 3, label: 'Triads' },
+  { size: 4, label: '7ths' },
+  { size: 5, label: '9ths' },
+];
+
+function audition(pitches: number[]) {
+  if (player.playing) return;
+  void player.audition((ctx, out, t) => {
+    for (const p of pitches) triggerKeys(ctx, out, t, midiToFrequency(p), 0.8, 0.6);
+  });
+}
+
+const noteName = (p: number, key?: Parameters<typeof spell>[1]) => `${spell(p % 12, key)}${Math.floor(p / 12) - 1}`;
+
+export function PianoRoll({ playStep }: { playStep: number }) {
+  const project = useStore((s) => s.project);
+  const highlight = useStore((s) => s.highlight);
+  const { addNote, removeNote, stampChord, setHarmonyBars, clearNotes, toggleMute } = useStore.getState();
+  const [size, setSize] = useState<ChordSize>(4);
+  const [armed, setArmed] = useState<number | null>(0); // palette degree, or null for single notes
+  const [length, setLength] = useState(16);
+  const style = getStyle(project.styleId);
+
+  const cols = project.harmonyBars * STEPS;
+  const chords = useMemo(() => diatonicChords(project.key, size), [project.key, size]);
+  const groups = useMemo(() => chordGroups(project.notes), [project.notes]);
+  const keyHl = new Set(highlight?.filter((h) => h.track === 'keys').flatMap((h) => h.steps) ?? []);
+  const armedChord: DiatonicChord | null = armed === null ? null : chords[armed];
+
+  const place = (step: number, pitch: number) => {
+    const len = Math.min(length, cols - step);
+    if (armedChord) {
+      stampChord(step, armedChord.pitches, len);
+      audition(armedChord.pitches);
+    } else {
+      addNote({ step, pitch, length: len, velocity: 0.8 });
+      audition([pitch]);
+    }
+  };
+
+  const hlKey = [...keyHl].join(',');
+  // The grid is ~1,800 cells: rebuild it only when something it shows changes, not on every playhead tick.
+  const grid = useMemo(
+    () =>
+      PITCHES.map((p) => (
+        <div key={p} className={`roll-row${inKey(p, project.key) ? '' : ' out'}`}>
+          {Array.from({ length: cols }, (_, i) => (
+            <button
+              key={i}
+              tabIndex={-1}
+              aria-label={`${noteName(p)} at step ${i + 1}`}
+              className={['roll-cell', i % STEPS === 0 ? 'bar' : i % 4 === 0 ? 'beat' : '', keyHl.has(i) ? 'hl' : ''].join(' ')}
+              onClick={() => place(i, p)}
+            />
+          ))}
+        </div>
+      )),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cols, project.key, hlKey, armedChord, length],
+  );
+
+  const onNote = (e: MouseEvent, step: number, pitch: number) => {
+    e.stopPropagation();
+    e.preventDefault();
+    removeNote(step, pitch);
+  };
+
+  return (
+    <section className="panel piano">
+      <div className="panel-head">
+        <h2>Keys &amp; chords</h2>
+        <div className="piano-actions">
+          <label className="field inline">
+            <span>Loop</span>
+            <select value={project.harmonyBars} onChange={(e) => setHarmonyBars(Number(e.target.value))}>
+              {HARMONY_BAR_OPTIONS.map((b) => (
+                <option key={b} value={b}>
+                  {b} bar{b > 1 ? 's' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field inline">
+            <span>Length</span>
+            <select value={length} onChange={(e) => setLength(Number(e.target.value))}>
+              {LENGTHS.map((l) => (
+                <option key={l.steps} value={l.steps}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="ghost small" aria-pressed={project.mutes.keys} onClick={() => toggleMute('keys')}>
+            {project.mutes.keys ? 'Unmute keys' : 'Mute keys'}
+          </button>
+          <button className="ghost small" onClick={() => project.notes.length && confirm('Remove every chord and note?') && clearNotes()}>
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div className="palette" role="toolbar" aria-label="Chord palette">
+        <div className="seg" role="group" aria-label="Chord size">
+          {SIZES.map((s) => (
+            <button key={s.size} className={size === s.size ? 'on' : ''} aria-pressed={size === s.size} onClick={() => setSize(s.size)}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+        {chords.map((c, i) => (
+          <button
+            key={c.degree}
+            className={`chord-btn${armed === i ? ' on' : ''}`}
+            aria-pressed={armed === i}
+            title={`Click, then click the grid to place ${c.name}`}
+            onClick={() => {
+              setArmed(i);
+              audition(c.pitches);
+            }}
+          >
+            <span className="numeral">{c.numeral}</span>
+            <span>{c.name}</span>
+          </button>
+        ))}
+        <button className={`chord-btn single${armed === null ? ' on' : ''}`} aria-pressed={armed === null} onClick={() => setArmed(null)}>
+          <span className="numeral">♪</span>
+          <span>Single notes</span>
+        </button>
+      </div>
+      <p className="muted small piano-help">
+        {armedChord ? (
+          <>
+            Click a column to place <b>{armedChord.name}</b>. Every chord on the palette is built from your key, so they all fit together.
+          </>
+        ) : (
+          <>Click a row to place a single note. Darker rows are outside the key.</>
+        )}{' '}
+        Click a note to delete it. The sub bass follows the lowest note of each chord.
+        {style.harmony && (
+          <>
+            {' '}
+            <b>{style.name} tip:</b> try {style.harmony.progression}.
+          </>
+        )}
+      </p>
+
+      <div className="roll-scroll">
+        <div className="roll" style={{ ['--cols' as string]: cols }}>
+          <div className="roll-labels">
+            <div className="chord-names-spacer" />
+            {PITCHES.map((p) => (
+              <div key={p} className={`pitch-label${inKey(p, project.key) ? '' : ' out'}${p % 12 === project.key.tonic ? ' root' : ''}`}>
+                {p % 12 === 0 || p % 12 === project.key.tonic ? noteName(p, project.key) : ''}
+              </div>
+            ))}
+          </div>
+          <div className="roll-body">
+            <div className="chord-names">
+              {groups.map((g) => (
+                <span key={g.step} style={{ left: `${(g.step / cols) * 100}%` }}>
+                  {nameChord(g.pitches, project.key)}
+                </span>
+              ))}
+            </div>
+            <div className="roll-grid">
+              {grid}
+              {playStep >= 0 && <div className="roll-playhead" style={{ left: `${(playStep / cols) * 100}%`, width: `${100 / cols}%` }} />}
+              {project.notes
+                .filter((n) => n.pitch >= LOW && n.pitch <= HIGH)
+                .map((n) => (
+                  <button
+                    key={`${n.step}-${n.pitch}`}
+                    className={`roll-note${inKey(n.pitch, project.key) ? '' : ' out'}${project.mutes.keys ? ' muted' : ''}`}
+                    style={{
+                      left: `${(n.step / cols) * 100}%`,
+                      width: `${(n.length / cols) * 100}%`,
+                      top: `${(HIGH - n.pitch) * 100 / PITCHES.length}%`,
+                      height: `${100 / PITCHES.length}%`,
+                    }}
+                    aria-label={`${noteName(n.pitch)} at step ${n.step + 1}, ${n.length} steps. Click to delete.`}
+                    onClick={(e) => onNote(e, n.step, n.pitch)}
+                    onContextMenu={(e) => onNote(e, n.step, n.pitch)}
+                  />
+                ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

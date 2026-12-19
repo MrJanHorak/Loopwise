@@ -1,6 +1,7 @@
 import { CoachPanel } from './CoachPanel';
 import { ExportPanel } from './ExportPanel';
 import { LessonPanel } from './LessonPanel';
+import { PianoRoll } from './PianoRoll';
 import { StepGrid } from './StepGrid';
 import { StyleCard } from './StyleCard';
 import { Transport } from './Transport';
@@ -28,6 +29,7 @@ export function App() {
             <Transport playing={playing} onToggle={() => void toggle()} />
             <StepGrid playStep={step} />
           </section>
+          <PianoRoll playStep={step} />
           <ExportPanel />
         </div>
         <aside className="col right">

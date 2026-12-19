@@ -1,4 +1,4 @@
-import { STEPS, type Project, type TrackId } from '../project/schema';
+import { STEPS, type PartId, type Project } from '../project/schema';
 import { createMaster, scheduleStep } from './schedule';
 import { barDuration, stepDuration } from './timing';
 import type { Section } from './arrangement';
@@ -19,9 +19,9 @@ export async function renderArrangement(
   sections: Section[],
   onProgress?: (fraction: number) => void,
 ): Promise<AudioBuffer> {
-  const barTracks: ReadonlySet<TrackId>[] = [];
+  const barTracks: ReadonlySet<PartId>[] = [];
   for (const s of sections) {
-    const allowed = new Set<TrackId>(s.tracks);
+    const allowed = new Set<PartId>(s.tracks);
     for (let b = 0; b < s.bars; b++) barTracks.push(allowed);
   }
   const bars = barTracks.length;
@@ -38,7 +38,8 @@ export async function renderArrangement(
     const ctx = new OfflineAudioContext(2, chunkLen, SAMPLE_RATE);
     const { input } = createMaster(ctx);
     for (let b = 0; b < n; b++) {
-      for (let s = 0; s < STEPS; s++) scheduleStep(ctx, input, project, s, (b * STEPS + s) * sd, barTracks[first + b]);
+      // The global step keeps the chord loop in time across chunks.
+      for (let s = 0; s < STEPS; s++) scheduleStep(ctx, input, project, (first + b) * STEPS + s, (b * STEPS + s) * sd, barTracks[first + b]);
     }
     const chunk = await ctx.startRendering();
     for (let c = 0; c < 2; c++) {
@@ -61,7 +62,7 @@ export async function renderLoop(project: Project, bars: number): Promise<AudioB
   const { input } = createMaster(ctx);
   const sd = stepDuration(project.bpm);
   for (let i = 0; i < bars * 2 * STEPS; i++) {
-    scheduleStep(ctx, input, project, i % STEPS, i * sd);
+    scheduleStep(ctx, input, project, i, i * sd);
   }
   const full = await ctx.startRendering();
   const out = new AudioBuffer({ numberOfChannels: 2, length: loopLen, sampleRate: SAMPLE_RATE });

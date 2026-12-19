@@ -6,10 +6,11 @@ import { barDuration } from '../engine/timing';
 import { renderArrangement, renderLoop } from '../engine/render';
 import { encodeExport, exportedLoudness, exportFileName, type ExportKind } from '../export/djExport';
 import { describeLoudness } from '../coach/loudness';
+import { encodeMidi, midiFileName } from '../export/midi';
 import { player } from './usePlayer';
 
-function download(bytes: Uint8Array, name: string) {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'audio/wav' }));
+function download(bytes: Uint8Array, name: string, type = 'audio/wav') {
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
@@ -109,6 +110,17 @@ export function ExportPanel() {
         <button disabled={!!busy} onClick={() => run('loop')}>
           {busy === 'loop' ? 'Rendering…' : 'Export 4-bar loop (WAV)'}
         </button>
+        <button
+          disabled={!!busy}
+          title="Drums, bass and chords as MIDI, to finish the track in FL Studio, Ableton, Logic or Reaper"
+          onClick={() => {
+            const name = midiFileName(project);
+            download(encodeMidi(project), name, 'audio/midi');
+            setDone(name);
+          }}
+        >
+          Export MIDI (4 bars)
+        </button>
         <button className="ghost" disabled={!!busy || measuring} onClick={() => void measure()}>
           {measuring ? 'Measuring…' : 'Check loudness'}
         </button>
@@ -132,7 +144,10 @@ export function ExportPanel() {
       )}
       {done && (
         <p className="export-done">
-          Saved <code>{done}</code>. BPM, key and section times are in its tags. Load it into Rekordbox, Serato or Mixxx and they should read the BPM and key straight away.
+          Saved <code>{done}</code>.{' '}
+          {done.endsWith('.mid')
+            ? 'Drag it into your DAW: drums use the standard General MIDI drum map, and bass and keys get their own tracks.'
+            : 'BPM, key and section times are in its tags. Load it into Rekordbox, Serato or Mixxx and they should read the BPM and key straight away.'}
         </p>
       )}
     </section>

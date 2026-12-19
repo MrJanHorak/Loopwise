@@ -1,7 +1,16 @@
-import { emptyPattern, patternFrom } from '../project/schema';
+import { emptyPattern, patternFrom, type Note } from '../project/schema';
+import { diatonicChord, type ChordSize } from '../music/chords';
+import type { MusicalKey } from '../music/keys';
 import type { StyleGuide } from './types';
 
 export type { StyleGuide } from './types';
+
+/** Chords on scale degrees, one per `stepsEach` steps, for example progressions. */
+function progression(key: MusicalKey, degrees: number[], size: ChordSize, stepsEach = 16, length = stepsEach): Note[] {
+  return degrees.flatMap((d, i) =>
+    diatonicChord(key, d, size).pitches.map((pitch) => ({ step: i * stepsEach, pitch, length, velocity: 0.8 })),
+  );
+}
 
 export const HOUSE: StyleGuide = {
   id: 'house',
@@ -18,6 +27,7 @@ export const HOUSE: StyleGuide = {
   bassSteps: [2, 6, 10, 14],
   kickBass: 'separate',
   bassMaxSteps: 2,
+  harmony: { wantsChords: false, extended: true, progression: 'i – VI – VII – i as short 1/8 stabs, or one 7th chord held for 4 bars' },
   recipe: [
     {
       label: 'Tempo',
@@ -77,6 +87,7 @@ export const BOOM_BAP: StyleGuide = {
   hatSteps: [0, 2, 4, 6, 8, 10, 12, 14],
   kickBass: 'layer',
   bassMaxSteps: 4,
+  harmony: { wantsChords: false, extended: true, progression: 'i – iv with 7ths, like a dusty jazz sample' },
   recipe: [
     {
       label: 'Tempo',
@@ -134,6 +145,7 @@ export const TRAP: StyleGuide = {
   backbeatSteps: [8],
   kickBass: 'layer',
   bassMaxSteps: 8,
+  harmony: { wantsChords: false, extended: false, progression: 'a dark two-chord loop: i – VI' },
   recipe: [
     {
       label: 'Tempo and half-time',
@@ -186,6 +198,7 @@ export const RNB: StyleGuide = {
   backbeatSteps: [4, 12],
   kickBass: 'layer',
   bassMaxSteps: 6,
+  harmony: { wantsChords: true, extended: true, progression: 'i – VI – III – VII with 7ths (in F minor: Fm7 – Dbmaj7 – Abmaj7 – Eb7)' },
   recipe: [
     {
       label: 'Tempo',
@@ -209,8 +222,8 @@ export const RNB: StyleGuide = {
     },
     {
       label: 'Harmony',
-      what: 'Rich chords: 7ths and 9ths. Coming with the piano roll.',
-      why: 'R&B lives in its chords. Extended chords sound warm and emotional, and they are what you will learn next.',
+      what: 'Rich chords: 7ths and 9ths, about one chord per bar. Try i – VI – III – VII.',
+      why: 'R&B lives in its chords. Extended chords sound warm and emotional, and the bass following each chord root makes the whole loop move.',
     },
   ],
   example: patternFrom({
@@ -220,6 +233,7 @@ export const RNB: StyleGuide = {
     openHat: { 14: 0.45 },
     bass: { 0: 1, 3: 0.7, 10: 1 },
   }),
+  exampleNotes: () => progression({ tonic: 5, mode: 'minor' }, [0, 5, 2, 6], 4),
   listenFor: [
     'Listen for how quiet the drums are next to the vocal.',
     'Hear the kick just before beat 2? That is a pickup.',

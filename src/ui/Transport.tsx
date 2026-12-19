@@ -4,7 +4,7 @@ import { getStyle, STYLES } from '../styles';
 
 export function Transport({ playing, onToggle }: { playing: boolean; onToggle: () => void }) {
   const p = useStore((s) => s.project);
-  const { setBpm, nudgeBpm, setSwing, setKey, setTitle, clearPattern, loadExample } = useStore.getState();
+  const { setBpm, nudgeBpm, setSwing, setKey, setStyle, setTitle, clearPattern, loadExample } = useStore.getState();
   const style = getStyle(p.styleId);
   const inRange = p.bpm >= style.tempo.min && p.bpm <= style.tempo.max;
 
@@ -21,7 +21,7 @@ export function Transport({ playing, onToggle }: { playing: boolean; onToggle: (
 
       <label className="field">
         <span>Style</span>
-        <select value={p.styleId} disabled title="More styles coming soon">
+        <select value={p.styleId} onChange={(e) => setStyle(e.target.value)}>
           {STYLES.map((s) => (
             <option key={s.id} value={s.id} disabled={!s.available}>
               {s.name}

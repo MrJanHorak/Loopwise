@@ -129,7 +129,8 @@ export function triggerBass(
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, time);
   g.gain.linearRampToValueAtTime(0.42 * v, time + 0.006);
-  g.gain.setValueAtTime(0.42 * v, time + Math.max(0.01, duration - 0.03));
+  // Long notes (808s) decay a little as they ring, like the classic drum machine.
+  g.gain.linearRampToValueAtTime((duration > 0.3 ? 0.25 : 0.42) * v, time + Math.max(0.01, duration - 0.03));
   g.gain.linearRampToValueAtTime(0, time + duration);
   lp.connect(g).connect(out);
   const sine = ctx.createOscillator();

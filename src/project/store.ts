@@ -13,6 +13,11 @@ import {
   type TrackId,
 } from './schema';
 
+/** Straight for styles that allow it, otherwise the middle of the style's swing range. */
+export function defaultSwing(range: { min: number; max: number }): number {
+  return range.min === 0 ? 0 : Math.round(((range.min + range.max) / 2) * 100) / 100;
+}
+
 export type Highlight = { track: TrackId; steps: number[] }[] | null;
 
 interface State {
@@ -28,6 +33,8 @@ interface State {
   nudgeBpm: (delta: number) => void;
   setSwing: (swing: number) => void;
   setKey: (key: MusicalKey) => void;
+  /** Switch genre. Keeps the pattern; the coach then judges it against the new style. */
+  setStyle: (styleId: string) => void;
   setTitle: (title: string) => void;
   setArtist: (artist: string) => void;
   toggleMute: (track: TrackId) => void;
@@ -72,6 +79,7 @@ export const useStore = create<State>()(
       nudgeBpm: (delta) => set((s) => update(s, { bpm: clampBpm(s.project.bpm + delta) })),
       setSwing: (swing) => set((s) => update(s, { swing: Math.min(0.5, Math.max(0, swing)) })),
       setKey: (key) => set((s) => update(s, { key })),
+      setStyle: (styleId) => set((s) => (getStyle(styleId).id === styleId ? update(s, { styleId }) : {})),
       setTitle: (title) => set((s) => update(s, { title })),
       setArtist: (artist) => set((s) => update(s, { artist })),
       toggleMute: (track) => set((s) => update(s, { mutes: { ...s.project.mutes, [track]: !s.project.mutes[track] } })),
@@ -84,6 +92,7 @@ export const useStore = create<State>()(
             ...update(s, {
               pattern: structuredClone(style.example),
               bpm: style.tempo.typical,
+              swing: defaultSwing(style.swing),
               key: style.defaultKey,
               title: `${style.name} example`,
             }),

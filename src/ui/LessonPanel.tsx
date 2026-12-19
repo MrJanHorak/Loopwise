@@ -40,14 +40,9 @@ export function LessonPanel() {
           </div>
         ))}
         <div className="lesson-card locked">
-          <div className="lesson-meta">Level 2 · Groove</div>
-          <h3>Make the robot beat human</h3>
-          <p>Swing, ghost notes and accents. Coming next.</p>
-        </div>
-        <div className="lesson-card locked">
           <div className="lesson-meta">Level 3 · Bass &amp; harmony</div>
           <h3>Chords and a bassline that move</h3>
-          <p>Keys, scales and progressions. Coming soon.</p>
+          <p>Keys, scales and R&amp;B chords in the piano roll. Coming soon.</p>
         </div>
       </section>
     );

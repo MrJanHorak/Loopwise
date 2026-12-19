@@ -4,12 +4,16 @@
 
 Loopwise is a browser studio for people learning to make tracks that DJs can mix: house, hip-hop, R&B, techno, garage and more. It teaches each style hands-on, coaches you on *your* project (down to the exact step), and exports files that drop straight into Rekordbox, Serato, Traktor or Mixxx with BPM and key already tagged.
 
-## What works today (v0.1)
+## What works today (v0.2)
 
-- **Lesson 1: "Your first house groove".** Six guided steps: four-on-the-floor kick, backbeat, off-beat hats, house tempo, a bass that dodges the kick, and human dynamics. Every step explains *why*, and the cells it is about are highlighted.
-- **Step sequencer.** Kick, clap, snare, closed and open hats, and a sub bass that follows the project key. Click to add hits, right-click or Shift-click to change volume, click a track name to mute it, Space to play.
-- **House Style Guide.** Tempo, kick, backbeat, hats, bass and arrangement, each with the reasoning behind it, plus listening homework.
-- **Coach.** Updates live with a score, your strengths and the top 3 fixes, each with a **Show me** button. It checks kick/bass clashes, a missing downbeat, missing four-on-the-floor kicks, the backbeat, tempo range, robotic hat velocities, hats choking each other and overcrowded parts.
+- **Four Style Guides:** House, Boom bap, Trap and R&B. Each covers tempo, drums, swing and bass with the *why* behind every choice, plus an example loop and listening homework. Switch style at any time; the coach re-judges your beat against the new recipe.
+- **Three lessons:**
+  - *Your first house groove* (Level 1): four-on-the-floor, backbeat, off-beat hats, tempo, a bass that dodges the kick, dynamics.
+  - *Trap: half-time and the 808* (Level 1): half-time clap, busy hats, accents, an 808 locked to the kick.
+  - *Make the robot beat human* (Level 2, boom bap): free the kick, swing, accents, ghost notes, bass on the kick.
+- **Step sequencer.** Kick, clap, snare, closed and open hats, and a sub bass / 808 that follows the project key (trap 808s ring longer). Click to add hits, right-click or Shift-click to change volume, click a track name to mute it, Space to play.
+- **Coach.** Updates live with a score, your strengths and the top 3 fixes, each with a **Show me** button. It is style-aware: kick/bass clashes are flagged in house but expected in hip-hop, trap expects a half-time backbeat, and swing is checked against each style's range. It also checks the downbeat, four-on-the-floor, tempo range, robotic hats, hat choke and overcrowding.
+- **Loudness meter.** Integrated LUFS (ITU-R BS.1770) of what you export, with plain-language advice compared to club levels.
 - **DJ export.**
   - **DJ tool:** your loop becomes a 104-bar arrangement (Intro 16 · Groove 16 · Main 32 · Break 8 · Main 2 16 · Outro 16). Every section is a clean phrase, and the intro and outro are drums only.
   - **Seamless 4-bar loop.**
@@ -44,7 +48,7 @@ tests/         vitest unit tests
 
 ## Roadmap
 
-1. **MVP (in progress):** piano roll, more lessons for levels 1–5, Style Guides for boom bap, trap and R&B, MP3 export, loudness (LUFS) checks.
+1. **MVP (in progress):** piano roll with chords (R&B harmony lesson), melody and arrangement lessons (levels 3–5), a limiter/mastering step, MP3 export.
 2. **Grow:** mixer and FX lessons, frequency balance and mono checks, stems, MIDI and Rekordbox XML cue export, a CC0 sample library, more genres, ear training.
 3. **Public launch:** accounts and cloud saves, sharing, a Claude-powered coach chat, community challenges.
 4. **Pro:** analysis of tracks made elsewhere, Serato/Engine cue tags, a desktop app, collaboration.

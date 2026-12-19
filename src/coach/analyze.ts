@@ -98,14 +98,42 @@ export const RULES: Record<string, Rule> = {
     const hits = new Set([...active(p, 'clap'), ...active(p, 'snare')]);
     const missing = s.backbeatSteps.filter((x) => !hits.has(x));
     if (missing.length === 0) return null;
+    const beats = s.backbeatSteps.map((x) => x / 4 + 1).join(' and ');
+    const halfTime = s.backbeatSteps.length === 1;
     return {
       id: 'backbeat',
       severity: 2,
-      title: 'No backbeat on beats 2 and 4',
-      why: 'A clap or snare on beats 2 and 4 is the "backbeat". It gives the groove its bounce and something to clap along to.',
-      fix: `Put a clap on step ${stepList(missing)}.`,
+      title: `No backbeat on beat${halfTime ? '' : 's'} ${beats}`,
+      why: halfTime
+        ? `${s.name} is "half-time": one big clap or snare per bar, on beat ${beats}. It makes a fast tempo feel slow and heavy.`
+        : `A clap or snare on beats ${beats} is the "backbeat". It gives the groove its bounce and something to clap along to.`,
+      fix: `Put a clap or snare on step ${stepList(missing)}.`,
       highlight: [{ track: 'clap', steps: missing }],
     };
+  },
+
+  swing(p, s) {
+    if (active(p, 'kick').length === 0) return null;
+    const pct = (x: number) => `${Math.round(x * 100)}%`;
+    if (p.swing < s.swing.min) {
+      return {
+        id: 'swing',
+        severity: 1,
+        title: `${s.name} usually swings (try ${pct(s.swing.min)}–${pct(s.swing.max)})`,
+        why: 'Swing pushes every second 16th slightly late, like a drummer playing "lazy". Straight timing sounds stiff in this style.',
+        fix: `Move the Swing slider to around ${pct((s.swing.min + s.swing.max) / 2)} and listen to the hats loosen up.`,
+      };
+    }
+    if (p.swing > s.swing.max) {
+      return {
+        id: 'swing',
+        severity: 1,
+        title: `Swing ${pct(p.swing)} is heavy for ${s.name}`,
+        why: `${s.name} usually stays under ${pct(s.swing.max)} swing. Too much makes the groove sound drunk, and DJs find it harder to blend with straighter tracks.`,
+        fix: `Bring the Swing slider down to ${pct(s.swing.max)} or less.`,
+      };
+    }
+    return null;
   },
 
   noHats(p) {
@@ -121,7 +149,8 @@ export const RULES: Record<string, Rule> = {
     };
   },
 
-  kickBassClash(p) {
+  kickBassClash(p, s) {
+    if (s.kickBass === 'layer') return null; // hip-hop and R&B lock the bass to the kick on purpose
     const kicks = new Set(active(p, 'kick'));
     const clashes = active(p, 'bass').filter((s) => kicks.has(s));
     if (clashes.length === 0) return null;

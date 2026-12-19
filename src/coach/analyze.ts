@@ -217,7 +217,8 @@ export function analyze(project: Project, style: StyleGuide): CoachReport {
   findings.sort((a, b) => b.severity - a.severity);
   const penalty = findings.reduce((n, f) => n + WEIGHT[f.severity], 0);
   return {
-    score: Math.max(0, 100 - penalty),
+    // Nothing to judge yet: an empty grid scores 0, not "mostly fine".
+    score: findings.some((f) => f.id === 'empty') ? 0 : Math.max(0, 100 - penalty),
     findings,
     top: findings.slice(0, 3),
     strengths: strengths(project, style, findings),

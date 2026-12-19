@@ -67,14 +67,14 @@ export function triggerDrum(ctx: BaseAudioContext, out: AudioNode, voice: DrumVo
       body.type = 'triangle';
       body.frequency.setValueAtTime(220, time);
       body.frequency.exponentialRampToValueAtTime(170, time + 0.08);
-      body.connect(envGain(ctx, out, time, 0.45 * v, 0.12));
+      body.connect(envGain(ctx, out, time, 0.6 * v, 0.12));
       body.start(time);
       body.stop(time + 0.2);
       const n = noise(ctx, time, 0.25);
       const bp = ctx.createBiquadFilter();
       bp.type = 'highpass';
       bp.frequency.value = 1800;
-      n.connect(bp).connect(envGain(ctx, out, time, 0.5 * v, 0.18));
+      n.connect(bp).connect(envGain(ctx, out, time, 0.75 * v, 0.18));
       break;
     }
     case 'clap': {
@@ -87,10 +87,10 @@ export function triggerDrum(ctx: BaseAudioContext, out: AudioNode, voice: DrumVo
       // Three quick bursts then a tail: the "many hands" sound of a clap.
       const bursts = [0, 0.011, 0.022];
       for (const b of bursts) {
-        g.gain.setValueAtTime(0.75 * v, time + b);
-        g.gain.exponentialRampToValueAtTime(0.08 * v, time + b + 0.009);
+        g.gain.setValueAtTime(3.2 * v, time + b);
+        g.gain.exponentialRampToValueAtTime(0.35 * v, time + b + 0.009);
       }
-      g.gain.setValueAtTime(0.5 * v, time + 0.031);
+      g.gain.setValueAtTime(2.2 * v, time + 0.031);
       g.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
       const n = noise(ctx, time, 0.25);
       n.connect(bp).connect(g).connect(out);
@@ -107,7 +107,7 @@ export function triggerDrum(ctx: BaseAudioContext, out: AudioNode, voice: DrumVo
       peak.type = 'peaking';
       peak.frequency.value = 10000;
       peak.gain.value = 6;
-      n.connect(hp).connect(peak).connect(envGain(ctx, out, time, (open ? 0.32 : 0.3) * v, open ? 0.38 : 0.045));
+      n.connect(hp).connect(peak).connect(envGain(ctx, out, time, (open ? 0.26 : 0.34) * v, open ? 0.38 : 0.045));
       break;
     }
   }
@@ -128,8 +128,8 @@ export function triggerBass(
   lp.frequency.value = 400;
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, time);
-  g.gain.linearRampToValueAtTime(0.6 * v, time + 0.006);
-  g.gain.setValueAtTime(0.6 * v, time + Math.max(0.01, duration - 0.03));
+  g.gain.linearRampToValueAtTime(0.42 * v, time + 0.006);
+  g.gain.setValueAtTime(0.42 * v, time + Math.max(0.01, duration - 0.03));
   g.gain.linearRampToValueAtTime(0, time + duration);
   lp.connect(g).connect(out);
   const sine = ctx.createOscillator();

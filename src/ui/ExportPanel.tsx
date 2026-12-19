@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import { camelot, compatibleCamelot, shortKeyName } from '../music/keys';
+import { useStore } from '../project/store';
+import { cuePoints, DJ_TOOL, formatTime, totalBars } from '../engine/arrangement';
+import { barDuration } from '../engine/timing';
+import { renderArrangement, renderLoop } from '../engine/render';
+import { encodeExport, exportFileName, type ExportKind } from '../export/djExport';
+import { player } from './usePlayer';
+
+function download(bytes: Uint8Array, name: string) {
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'audio/wav' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+const COLORS: Record<string, string> = {
+  Intro: 'var(--drums)',
+  Groove: 'var(--drums2)',
+  Main: 'var(--full)',
+  Break: 'var(--break)',
+  'Main 2': 'var(--full)',
+  Outro: 'var(--drums)',
+};
+
+export function ExportPanel() {
+  const project = useStore((s) => s.project);
+  const [busy, setBusy] = useState<ExportKind | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [pct, setPct] = useState(0);
+  const bars = totalBars(DJ_TOOL);
+  const cues = cuePoints(DJ_TOOL, project.bpm);
+
+  const run = async (kind: ExportKind) => {
+    setBusy(kind);
+    setDone(null);
+    setPct(0);
+    try {
+      const buffer = kind === 'djTool' ? await renderArrangement(project, DJ_TOOL, (f) => setPct(Math.round(f * 100))) : await renderLoop(project, 4);
+      const name = exportFileName(project, kind);
+      download(encodeExport(buffer, project, kind), name);
+      setDone(name);
+    } catch (e) {
+      alert(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="panel export">
+      <h2>Make it DJ-ready</h2>
+      <p className="muted">
+        Your one-bar loop becomes a {bars}-bar DJ tool ({formatTime(bars * barDuration(project.bpm))}). Every section is a clean phrase of 8, 16 or 32
+        bars. Intro and outro are drums only, so a DJ can blend it with any track.
+      </p>
+      <div className="arrangement" aria-label="Arrangement">
+        {DJ_TOOL.map((s, i) => (
+          <div
+            key={s.name}
+            className="section"
+            style={{ flexGrow: s.bars, background: COLORS[s.name] }}
+            title={`${s.name}: ${s.bars} bars. ${s.purpose}`}
+          >
+            <span className="sec-name">{s.name}</span>
+            <span className="sec-meta">
+              {s.bars} bars · {formatTime(cues[i].seconds)}
+            </span>
+          </div>
+        ))}
+      </div>
+      <ul className="tags">
+        <li>
+          <b>BPM</b> {project.bpm}
+        </li>
+        <li>
+          <b>Key</b> {shortKeyName(project.key)} ({camelot(project.key)})
+        </li>
+        <li title="Keys that mix harmonically with yours">
+          <b>Mixes with</b> {compatibleCamelot(project.key).join(', ')}
+        </li>
+        <li>
+          <b>Format</b> WAV 24-bit / 44.1 kHz, peak −1 dBFS
+        </li>
+      </ul>
+      <div className="export-actions">
+        <button className="primary" disabled={!!busy} onClick={() => run('djTool')}>
+          {busy === 'djTool' ? `Rendering… ${pct}%` : 'Export DJ tool (WAV)'}
+        </button>
+        <button disabled={!!busy} onClick={() => run('loop')}>
+          {busy === 'loop' ? 'Rendering…' : 'Export 4-bar loop (WAV)'}
+        </button>
+        <button className="ghost" disabled={!!busy || player.playing} onClick={() => void previewBreak()}>
+          Hear the break → drop
+        </button>
+      </div>
+      {done && (
+        <p className="export-done">
+          Saved <code>{done}</code>. BPM, key and section times are in its tags. Load it into Rekordbox, Serato or Mixxx and they should read the BPM and key straight away.
+        </p>
+      )}
+    </section>
+  );
+
+  async function previewBreak() {
+    // Render just the end of the Break into Main 2 so learners hear why the kick dropping out matters.
+    const sections = [
+      { ...DJ_TOOL[3], bars: 4 },
+      { ...DJ_TOOL[4], bars: 4 },
+    ];
+    const buffer = await renderArrangement(project, sections);
+    await player.audition((ctx, _out, t) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      // Already mastered in the render, so skip the live master chain.
+      src.connect(ctx.destination);
+      src.start(t);
+    });
+  }
+}

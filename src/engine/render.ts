@@ -5,23 +5,50 @@ import type { Section } from './arrangement';
 
 export const SAMPLE_RATE = 44100;
 
-/** Render a DJ arrangement offline. The file length is exactly the arrangement, so the grid stays perfect. */
-export async function renderArrangement(project: Project, sections: Section[]): Promise<AudioBuffer> {
-  const bars = sections.reduce((n, s) => n + s.bars, 0);
-  const length = Math.round(bars * barDuration(project.bpm) * SAMPLE_RATE);
-  const ctx = new OfflineAudioContext(2, length, SAMPLE_RATE);
-  const { input } = createMaster(ctx);
-  const sd = stepDuration(project.bpm);
-  let bar = 0;
-  for (const section of sections) {
-    const allowed = new Set<TrackId>(section.tracks);
-    for (let b = 0; b < section.bars; b++, bar++) {
-      for (let s = 0; s < STEPS; s++) {
-        scheduleStep(ctx, input, project, s, (bar * STEPS + s) * sd, allowed);
-      }
-    }
+/** Bars per offline render pass. Browsers slow down sharply when thousands of nodes are scheduled at once. */
+const CHUNK_BARS = 2;
+/** Extra time rendered after each chunk so ringing tails carry into the next chunk. */
+const TAIL_SECONDS = 1;
+
+/**
+ * Render a DJ arrangement offline. The file length is exactly the arrangement, so the grid stays perfect.
+ * It renders a couple of bars at a time (with their tails) and sums them into the output buffer.
+ */
+export async function renderArrangement(
+  project: Project,
+  sections: Section[],
+  onProgress?: (fraction: number) => void,
+): Promise<AudioBuffer> {
+  const barTracks: ReadonlySet<TrackId>[] = [];
+  for (const s of sections) {
+    const allowed = new Set<TrackId>(s.tracks);
+    for (let b = 0; b < s.bars; b++) barTracks.push(allowed);
   }
-  return ctx.startRendering();
+  const bars = barTracks.length;
+  const barLen = barDuration(project.bpm);
+  const length = Math.round(bars * barLen * SAMPLE_RATE);
+  const out = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: SAMPLE_RATE });
+  const outData = [out.getChannelData(0), out.getChannelData(1)];
+  const sd = stepDuration(project.bpm);
+
+  for (let first = 0; first < bars; first += CHUNK_BARS) {
+    const n = Math.min(CHUNK_BARS, bars - first);
+    const offset = Math.round(first * barLen * SAMPLE_RATE);
+    const chunkLen = Math.min(length - offset, Math.round((n * barLen + TAIL_SECONDS) * SAMPLE_RATE));
+    const ctx = new OfflineAudioContext(2, chunkLen, SAMPLE_RATE);
+    const { input } = createMaster(ctx);
+    for (let b = 0; b < n; b++) {
+      for (let s = 0; s < STEPS; s++) scheduleStep(ctx, input, project, s, (b * STEPS + s) * sd, barTracks[first + b]);
+    }
+    const chunk = await ctx.startRendering();
+    for (let c = 0; c < 2; c++) {
+      const src = chunk.getChannelData(c);
+      const dst = outData[c];
+      for (let i = 0; i < src.length; i++) dst[offset + i] += src[i];
+    }
+    onProgress?.(Math.min(1, (first + n) / bars));
+  }
+  return out;
 }
 
 /**

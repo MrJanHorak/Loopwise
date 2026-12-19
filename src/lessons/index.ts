@@ -1,5 +1,5 @@
 import { analyze } from '../coach/analyze';
-import { hitSteps, newProject, type Project, type TrackId } from '../project/schema';
+import { hitSteps, newProject, patternFrom, type Project, type TrackId } from '../project/schema';
 import { getStyle } from '../styles';
 
 export interface LessonStep {
@@ -102,7 +102,150 @@ export const HOUSE_LESSON_1: Lesson = {
     'You built a real house groove. Export it as a DJ tool: Loopwise turns your one-bar loop into a 104-bar track with drum-only intro and outro and the BPM and key tagged, ready for Rekordbox, Serato or Mixxx.',
 };
 
-export const LESSONS: Lesson[] = [HOUSE_LESSON_1];
+const velocities = (p: Project, id: TrackId) => hitSteps(p.pattern[id]).map((s) => p.pattern[id][s]);
+const score = (p: Project) => analyze(p, getStyle(p.styleId)).score;
+
+export const TRAP_LESSON_1: Lesson = {
+  id: 'trap-1-half-time',
+  level: 1,
+  skill: 'Beat',
+  title: 'Trap: half-time and the 808',
+  styleId: 'trap',
+  summary: 'Learn the half-time feel, busy hi-hats and an 808 that rings out with the kick.',
+  start: () => newProject({ title: 'My first trap beat', bpm: 140, styleId: 'trap', key: { tonic: 4, mode: 'minor' } }),
+  steps: [
+    {
+      title: 'Kick on the 1, plus a surprise',
+      instruction: 'Put a kick on step 1, then one more kick off the beat. Step 11 is a classic.',
+      why: 'Trap kicks are sparse and syncopated: they land between beats as often as on them. That unpredictability gives trap its bounce.',
+      hint: 'Kick row: step 1 and step 11.',
+      highlight: [{ track: 'kick', steps: [0, 10] }],
+      check: (p) => p.pattern.kick[0] > 0 && hitSteps(p.pattern.kick).length >= 2,
+    },
+    {
+      title: 'One clap, on beat 3',
+      instruction: 'Add a single clap on step 9, and none on steps 5 or 13.',
+      why: 'This is "half-time". The tempo is 140, but one clap per bar makes it feel like 70. That is why trap feels heavy and fast at the same time.',
+      hint: 'Clap row, step 9: the start of the third beat.',
+      highlight: [{ track: 'clap', steps: [8] }],
+      check: (p) => {
+        const back = (s: number) => p.pattern.clap[s] > 0 || p.pattern.snare[s] > 0;
+        return back(8) && !back(4) && !back(12);
+      },
+    },
+    {
+      title: 'Fill the hats',
+      instruction: 'Put closed hats on at least 12 of the 16 steps.',
+      why: 'Hats are the motor of trap. Moving at the full 140 BPM, they keep the energy up while the clap keeps it heavy.',
+      hint: 'Fill the whole row, then remove a couple to make gaps.',
+      highlight: [{ track: 'closedHat', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] }],
+      check: (p) => hitSteps(p.pattern.closedHat).length >= 12,
+    },
+    {
+      title: 'Make the hats talk',
+      instruction: 'Right-click at least 4 hats to make them quieter.',
+      why: 'Sixteen hats at the same volume sound like a machine gun. Loud and soft hats create a rhythm inside the rhythm, which is where trap producers show their style.',
+      hint: 'Try loud on every 4th step, soft in between.',
+      check: (p) => velocities(p, 'closedHat').filter((v) => v < 1).length >= 4,
+    },
+    {
+      title: 'Add the 808',
+      instruction: 'Put Sub bass notes on the same steps as your kicks.',
+      why: 'In trap the 808 is the long, pitched tail of the kick. They hit together on purpose. Each 808 note rings until the next one, so fewer notes sound bigger.',
+      hint: 'Copy your kick pattern onto the Sub bass row.',
+      check: (p) => {
+        const kicks = new Set(hitSteps(p.pattern.kick));
+        const bass = hitSteps(p.pattern.bass);
+        return bass.length >= 2 && bass.every((s) => kicks.has(s));
+      },
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Get your Coach score to 85 or more. Try a different key at the top and listen to how the 808 changes.',
+      why: 'The 808 plays the root note of your key. Producers pick the key so the 808 hits hard on club speakers, roughly 40–60 Hz.',
+      hint: 'Open the Coach panel and fix the top tip first.',
+      check: (p) => score(p) >= 85,
+    },
+  ],
+  outro: 'That is a real trap groove: half-time clap, talking hats and an 808 locked to the kick. Export it as a DJ tool or a loop to use under a vocal.',
+};
+
+export const BOOMBAP_LESSON_2: Lesson = {
+  id: 'boombap-2-human-groove',
+  level: 2,
+  skill: 'Groove',
+  title: 'Make the robot beat human',
+  styleId: 'boombap',
+  summary: 'Turn a stiff, machine-straight beat into a head-nodding boom bap groove with swing, accents and ghost notes.',
+  start: () =>
+    newProject({
+      title: 'Robot to human',
+      bpm: 90,
+      styleId: 'boombap',
+      key: { tonic: 2, mode: 'minor' },
+      pattern: patternFrom({ kick: [0, 4, 8, 12], snare: [4, 12], closedHat: [0, 2, 4, 6, 8, 10, 12, 14] }),
+    }),
+  steps: [
+    {
+      title: 'Free the kick',
+      instruction: 'Press Play and hear how stiff it is. Remove the kicks under the snares (steps 5 and 13), then add a kick off the beat, like step 8 or 11.',
+      why: 'A kick on every beat marches. Hip-hop kicks dodge the snare and land in unexpected places, and that is what makes your head nod.',
+      hint: 'Kick row: click steps 5 and 13 to remove them, then click step 11.',
+      highlight: [{ track: 'kick', steps: [4, 12, 10] }],
+      check: (p) => {
+        const k = hitSteps(p.pattern.kick);
+        return k.includes(0) && !k.includes(4) && !k.includes(12) && k.some((s) => s % 4 !== 0);
+      },
+    },
+    {
+      title: 'Add swing',
+      instruction: 'Move the Swing slider to between 10% and 40%. Listen while you drag it.',
+      why: 'Swing pushes every second 16th a little late. It is the "lazy" feel of classic drum machines like the MPC and SP-1200, and the sound of boom bap.',
+      hint: 'The Swing slider is at the top, next to BPM. Around 25% is a good start.',
+      check: (p) => p.swing >= 0.1 && p.swing <= 0.4,
+    },
+    {
+      title: 'Accent the hats',
+      instruction: 'Right-click every other hat to make it quieter, so loud and soft hats alternate.',
+      why: 'Drummers hit some notes harder than others. Loud-soft patterns ("accents") are a big part of what makes a groove feel played instead of programmed.',
+      hint: 'Make steps 3, 7, 11 and 15 quieter.',
+      highlight: [{ track: 'closedHat', steps: [2, 6, 10, 14] }],
+      check: (p) => {
+        const v = velocities(p, 'closedHat');
+        return v.length >= 6 && new Set(v).size > 1;
+      },
+    },
+    {
+      title: 'A ghost note',
+      instruction: 'Add a quiet snare somewhere other than steps 5 and 13, e.g. step 16. Right-click it until it is soft.',
+      why: 'Ghost notes are soft snare hits between the main ones. You barely hear them, but you feel the extra movement.',
+      hint: 'Snare row, step 16, then right-click it twice so it is faint.',
+      highlight: [{ track: 'snare', steps: [15] }],
+      check: (p) => hitSteps(p.pattern.snare).some((s) => s !== 4 && s !== 12 && p.pattern.snare[s] < 1),
+    },
+    {
+      title: 'Lock the bass to the kick',
+      instruction: 'Add Sub bass notes on some of your kick steps.',
+      why: 'In hip-hop the bass usually doubles the kick, so they hit as one fat low note. (House does the opposite. Styles have different rules!)',
+      hint: 'Copy two or three of your kicks onto the Sub bass row.',
+      check: (p) => {
+        const kicks = new Set(hitSteps(p.pattern.kick));
+        const bass = hitSteps(p.pattern.bass);
+        return bass.length >= 2 && bass.every((s) => kicks.has(s));
+      },
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Get your Coach score to 85 or more.',
+      why: 'The coach now checks your beat against the boom bap recipe instead of the house one, so the same pattern can be "right" in one style and "wrong" in another.',
+      hint: 'Fix the top tip first.',
+      check: (p) => score(p) >= 85,
+    },
+  ],
+  outro: 'You took a robotic beat and gave it feel: a free kick, swing, accents and a ghost note. Those four tools work in every style. Export a 4-bar loop to rap or sing over.',
+};
+
+export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2];
 
 /** Index of the first step not yet completed (steps must be done in order). */
 export function progress(lesson: Lesson, p: Project): number {

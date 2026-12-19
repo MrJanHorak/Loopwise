@@ -4,7 +4,8 @@ import { useStore } from '../project/store';
 import { cuePoints, DJ_TOOL, formatTime, totalBars } from '../engine/arrangement';
 import { barDuration } from '../engine/timing';
 import { renderArrangement, renderLoop } from '../engine/render';
-import { encodeExport, exportFileName, type ExportKind } from '../export/djExport';
+import { encodeExport, exportedLoudness, exportFileName, type ExportKind } from '../export/djExport';
+import { describeLoudness } from '../coach/loudness';
 import { player } from './usePlayer';
 
 function download(bytes: Uint8Array, name: string) {
@@ -32,6 +33,8 @@ export function ExportPanel() {
   const [busy, setBusy] = useState<ExportKind | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pct, setPct] = useState(0);
+  const [lufs, setLufs] = useState<number | null>(null);
+  const [measuring, setMeasuring] = useState(false);
   const bars = totalBars(DJ_TOOL);
   const cues = cuePoints(DJ_TOOL, project.bpm);
 
@@ -44,12 +47,24 @@ export function ExportPanel() {
       const name = exportFileName(project, kind);
       download(encodeExport(buffer, project, kind), name);
       setDone(name);
+      setLufs(exportedLoudness(buffer));
     } catch (e) {
       alert(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(null);
     }
   };
+
+  const measure = async () => {
+    setMeasuring(true);
+    try {
+      // 8 bars of the full Main section is enough for a stable integrated reading.
+      setLufs(exportedLoudness(await renderArrangement(project, [{ ...DJ_TOOL[2], bars: 8 }])));
+    } finally {
+      setMeasuring(false);
+    }
+  };
+  const loud = lufs !== null && Number.isFinite(lufs) ? describeLoudness(lufs) : null;
 
   return (
     <section className="panel export">
@@ -94,10 +109,27 @@ export function ExportPanel() {
         <button disabled={!!busy} onClick={() => run('loop')}>
           {busy === 'loop' ? 'Rendering…' : 'Export 4-bar loop (WAV)'}
         </button>
+        <button className="ghost" disabled={!!busy || measuring} onClick={() => void measure()}>
+          {measuring ? 'Measuring…' : 'Check loudness'}
+        </button>
         <button className="ghost" disabled={!!busy || player.playing} onClick={() => void previewBreak()}>
           Hear the break → drop
         </button>
       </div>
+      {lufs !== null && (
+        <div className="loudness">
+          <div className="lufs">
+            <b>{loud ? `${lufs!.toFixed(1)} LUFS` : 'Silent'}</b>
+            {loud && <span>{loud.label}</span>}
+          </div>
+          <p className="muted small">
+            {loud
+              ? loud.advice
+              : 'Nothing to measure yet. Add some hits first.'}{' '}
+            LUFS measures how loud a track <em>feels</em>, not just its peaks. It is how streaming services and DJs compare tracks.
+          </p>
+        </div>
+      )}
       {done && (
         <p className="export-done">
           Saved <code>{done}</code>. BPM, key and section times are in its tags. Load it into Rekordbox, Serato or Mixxx and they should read the BPM and key straight away.

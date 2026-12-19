@@ -2,6 +2,7 @@ import { DRUM_IDS, type Project, type TrackId } from '../project/schema';
 import { midiNote, midiToFrequency, type MusicalKey } from '../music/keys';
 import { triggerBass, triggerDrum } from './voices';
 import { stepDuration, swingOffset } from './timing';
+import { getStyle } from '../styles';
 
 /** The bass plays the key's root note, in the octave that lands between ~41 and ~82 Hz. */
 export function bassFrequency(key: MusicalKey): number {
@@ -10,10 +11,10 @@ export function bassFrequency(key: MusicalKey): number {
   return f;
 }
 
-/** How long a bass note lasts: until the next bass hit, at most 2 steps, minus a tiny gap. */
-export function bassLength(row: number[], step: number, bpm: number): number {
+/** How long a bass note lasts: until the next bass hit, at most `maxSteps` steps, minus a tiny gap. */
+export function bassLength(row: number[], step: number, bpm: number, maxSteps = 2): number {
   let n = 1;
-  while (n < 2 && row[(step + n) % row.length] === 0) n++;
+  while (n < maxSteps && row[(step + n) % row.length] === 0) n++;
   return n * stepDuration(bpm) * 0.92;
 }
 
@@ -37,7 +38,7 @@ export function scheduleStep(
   }
   const bv = project.pattern.bass[step];
   if (bv > 0 && on('bass')) {
-    triggerBass(ctx, out, t, bv, bassFrequency(project.key), bassLength(project.pattern.bass, step, project.bpm));
+    triggerBass(ctx, out, t, bv, bassFrequency(project.key), bassLength(project.pattern.bass, step, project.bpm, getStyle(project.styleId).bassMaxSteps));
   }
 }
 

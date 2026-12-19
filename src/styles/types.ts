@@ -19,6 +19,13 @@ export interface StyleGuide {
   hatSteps?: number[];
   /** Where the bass usually sits. */
   bassSteps?: number[];
+  /**
+   * 'separate': kick and bass take turns (house, techno), so clashes are flagged.
+   * 'layer': the bass or 808 is meant to hit with the kick (trap, boom bap).
+   */
+  kickBass: 'separate' | 'layer';
+  /** Longest a bass note may ring, in 16th steps (house: short plucks, trap: long 808s). */
+  bassMaxSteps: number;
   /** The recipe, in plain language: each item is "what" plus "why". */
   recipe: { label: string; what: string; why: string }[];
   /** Classic example loop to load and study. */

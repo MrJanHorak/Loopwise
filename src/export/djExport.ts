@@ -3,7 +3,8 @@ import type { Project } from '../project/schema';
 import { getStyle } from '../styles';
 import { cuePoints, DJ_TOOL, formatTime, totalBars, type Section } from '../engine/arrangement';
 import { buildId3 } from './id3';
-import { encodeWav, type PcmSource } from './wav';
+import { encodeWav, peak, type PcmSource } from './wav';
+import { integratedLoudness } from '../coach/loudness';
 
 export type ExportKind = 'djTool' | 'loop';
 
@@ -22,12 +23,22 @@ export function djComment(p: Project, sections: Section[] = DJ_TOOL): string {
   return `${camelot(p.key)} - ${cues}`;
 }
 
+/** Peak level exports are normalized to, in dBFS. Leaves headroom for the DJ mixer and MP3 conversion. */
+export const EXPORT_PEAK_DB = -1;
+
+/** Loudness of the exported file: the rendered loudness plus the normalization gain the encoder applies. */
+export function exportedLoudness(buffer: PcmSource): number {
+  const p = peak(buffer);
+  if (p === 0) return -Infinity;
+  return integratedLoudness(buffer) + EXPORT_PEAK_DB - 20 * Math.log10(p);
+}
+
 export function encodeExport(buffer: PcmSource, p: Project, kind: ExportKind): Uint8Array {
   const style = getStyle(p.styleId);
   const comment = kind === 'djTool' ? djComment(p) : `${camelot(p.key)} - seamless ${p.bpm} BPM loop`;
   return encodeWav(buffer, {
     bitDepth: 24,
-    normalizeTo: -1,
+    normalizeTo: EXPORT_PEAK_DB,
     info: { INAM: p.title, IART: p.artist, IGNR: style.name, ICMT: comment, ISFT: 'Loopwise' },
     id3: buildId3({
       title: p.title,

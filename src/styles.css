@@ -167,3 +167,7 @@ details summary { cursor: pointer; color: var(--accent2); }
 .export-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 .export-done { font-size: 0.85rem; color: var(--good); }
 .export-done code { color: var(--text); background: var(--panel2); padding: 0.1rem 0.35rem; border-radius: 4px; word-break: break-all; }
+.loudness { margin-top: 0.75rem; padding: 0.6rem 0.75rem; background: var(--panel2); border-radius: 10px; }
+.lufs { display: flex; align-items: baseline; gap: 0.6rem; }
+.lufs b { font-size: 1.15rem; }
+.lufs span { color: var(--accent2); font-size: 0.85rem; }

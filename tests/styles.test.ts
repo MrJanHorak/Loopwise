@@ -19,6 +19,7 @@ describe('style guides', () => {
       swing: defaultSwing(style.swing),
       key: style.defaultKey,
       pattern: style.example,
+      notes: style.exampleNotes ? style.exampleNotes() : [],
     });
     const r = analyze(p, style);
     expect(r.findings).toEqual([]);
@@ -51,7 +52,7 @@ describe('style guides', () => {
     const groove = patternFrom({ kick: [0, 10], snare: [4, 12], closedHat: [0, 2, 4, 6, 8, 10, 12, 14] });
     expect(analyze(newProject({ styleId: 'boombap', bpm: 90, swing: 0, pattern: groove }), BOOM_BAP).findings.map((f) => f.id)).toContain('swing');
     expect(analyze(newProject({ styleId: 'house', bpm: 124, swing: 0.4, pattern: HOUSE.example }), HOUSE).findings.map((f) => f.id)).toEqual(['swing']);
-    expect(analyze(newProject({ styleId: 'rnb', bpm: 90, swing: 0.2, pattern: RNB.example }), RNB).score).toBe(100);
+    expect(analyze(newProject({ styleId: 'rnb', bpm: 90, swing: 0.2, key: RNB.defaultKey, pattern: RNB.example, notes: RNB.exampleNotes!() }), RNB).score).toBe(100);
   });
 
   it('lets trap 808s ring longer than house bass', () => {

@@ -1,5 +1,5 @@
-import { STEPS, type Project } from '../project/schema';
-import { createMaster, scheduleStep } from './schedule';
+import type { Project } from '../project/schema';
+import { createMaster, loopSteps, scheduleStep } from './schedule';
 import { stepDuration } from './timing';
 
 /**
@@ -43,7 +43,7 @@ export class Player {
     this.queue = [];
   }
 
-  /** The step currently sounding, for the playhead; -1 when stopped. */
+  /** The step of the chord loop currently sounding, for the playheads; -1 when stopped. */
   currentStep(): number {
     if (!this.ctx || !this.playing) return -1;
     const now = this.ctx.currentTime;
@@ -69,7 +69,8 @@ export class Player {
       scheduleStep(ctx, this.master!, project, this.nextStep, this.nextTime);
       this.queue.push({ step: this.nextStep, time: this.nextTime });
       this.nextTime += stepDuration(project.bpm);
-      this.nextStep = (this.nextStep + 1) % STEPS;
+      // Count through the whole chord loop; the drums wrap every bar inside scheduleStep.
+      this.nextStep = (this.nextStep + 1) % loopSteps(project);
     }
   }
 }

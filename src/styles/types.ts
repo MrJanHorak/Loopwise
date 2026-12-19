@@ -1,5 +1,5 @@
 import type { MusicalKey } from '../music/keys';
-import type { Pattern } from '../project/schema';
+import type { Note, Pattern } from '../project/schema';
 
 /** A genre "recipe card": what defines the style, and the targets the coach checks against. */
 export interface StyleGuide {
@@ -30,6 +30,17 @@ export interface StyleGuide {
   recipe: { label: string; what: string; why: string }[];
   /** Classic example loop to load and study. */
   example: Pattern;
+  /** Example chords for the 4-bar harmony loop (built from the style's default key). */
+  exampleNotes?: () => Note[];
+  /** What the coach expects from the chords. */
+  harmony?: {
+    /** The style is built on chords: warn when there are none. */
+    wantsChords: boolean;
+    /** Extended chords (7ths, 9ths) are the sound of the style. */
+    extended: boolean;
+    /** A progression to try, as Roman numerals. */
+    progression: string;
+  };
   /** Free listening homework. */
   listenFor: string[];
 }

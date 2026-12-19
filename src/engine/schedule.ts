@@ -1,44 +1,89 @@
-import { DRUM_IDS, type Project, type TrackId } from '../project/schema';
+import { DRUM_IDS, STEPS, type PartId, type Project } from '../project/schema';
 import { midiNote, midiToFrequency, type MusicalKey } from '../music/keys';
-import { triggerBass, triggerDrum } from './voices';
+import { lowestSoundingPitch } from '../music/chords';
+import { triggerBass, triggerDrum, triggerKeys } from './voices';
 import { stepDuration, swingOffset } from './timing';
 import { getStyle } from '../styles';
 
-/** The bass plays the key's root note, in the octave that lands between ~41 and ~82 Hz. */
+/** The bass plays a pitch class in the octave that lands between ~41 and ~82 Hz (MIDI 29-40). */
+export function bassMidiForPc(pitchClass: number): number {
+  const m = midiNote(pitchClass, 1);
+  return midiToFrequency(m) < 41 ? m + 12 : m;
+}
+
+export function bassFrequencyForPc(pitchClass: number): number {
+  return midiToFrequency(bassMidiForPc(pitchClass));
+}
+
+/** The key's root note, used when there are no chords. */
 export function bassFrequency(key: MusicalKey): number {
-  let f = midiToFrequency(midiNote(key.tonic, 1));
-  if (f < 41) f *= 2;
-  return f;
+  return bassFrequencyForPc(key.tonic);
+}
+
+/** Steps in one pass of the chord loop. */
+export function loopSteps(project: Project): number {
+  return project.harmonyBars * STEPS;
+}
+
+/**
+ * The bass follows the chords: it plays the lowest note of whatever chord is sounding,
+ * or the key's root when there are no chords (or the keys are muted).
+ */
+export function bassMidiAt(project: Project, globalStep: number): number {
+  if (!project.mutes.keys && project.notes.length) {
+    const low = lowestSoundingPitch(project.notes, globalStep % loopSteps(project));
+    if (low !== null) return bassMidiForPc(low % 12);
+  }
+  return bassMidiForPc(project.key.tonic);
+}
+
+export function bassFrequencyAt(project: Project, globalStep: number): number {
+  return midiToFrequency(bassMidiAt(project, globalStep));
 }
 
 /** How long a bass note lasts: until the next bass hit, at most `maxSteps` steps, minus a tiny gap. */
 export function bassLength(row: number[], step: number, bpm: number, maxSteps = 2): number {
+  return bassSteps(row, step, maxSteps) * stepDuration(bpm) * 0.92;
+}
+
+/** Bass note length in steps: until the next bass hit, at most `maxSteps`. */
+export function bassSteps(row: number[], step: number, maxSteps = 2): number {
   let n = 1;
   while (n < maxSteps && row[(step + n) % row.length] === 0) n++;
-  return n * stepDuration(bpm) * 0.92;
+  return n;
 }
 
 /**
- * Schedule one 16th-note step of the pattern at `time`. Used by both the live player
- * and the offline renderer, so what you hear is exactly what you export.
+ * Schedule one 16th-note step at `time`. `globalStep` counts from the start of the song, so the
+ * one-bar drum pattern and the longer chord loop each wrap at their own length. Used by both the
+ * live player and the offline renderer, so what you hear is exactly what you export.
  */
 export function scheduleStep(
   ctx: BaseAudioContext,
   out: AudioNode,
   project: Project,
-  step: number,
+  globalStep: number,
   time: number,
-  allowed?: ReadonlySet<TrackId>,
+  allowed?: ReadonlySet<PartId>,
 ) {
+  const step = globalStep % STEPS;
   const t = time + swingOffset(step, project.bpm, project.swing);
-  const on = (id: TrackId) => !project.mutes[id] && (!allowed || allowed.has(id));
+  const on = (id: PartId) => !project.mutes[id] && (!allowed || allowed.has(id));
   for (const id of DRUM_IDS) {
     const v = project.pattern[id][step];
     if (v > 0 && on(id)) triggerDrum(ctx, out, id, t, v);
   }
   const bv = project.pattern.bass[step];
   if (bv > 0 && on('bass')) {
-    triggerBass(ctx, out, t, bv, bassFrequency(project.key), bassLength(project.pattern.bass, step, project.bpm, getStyle(project.styleId).bassMaxSteps));
+    const len = bassLength(project.pattern.bass, step, project.bpm, getStyle(project.styleId).bassMaxSteps);
+    triggerBass(ctx, out, t, bv, bassFrequencyAt(project, globalStep), len);
+  }
+  if (on('keys') && project.notes.length) {
+    const ls = globalStep % loopSteps(project);
+    const sd = stepDuration(project.bpm);
+    for (const n of project.notes) {
+      if (n.step === ls) triggerKeys(ctx, out, t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.98);
+    }
   }
 }
 

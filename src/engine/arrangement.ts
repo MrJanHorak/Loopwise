@@ -1,4 +1,4 @@
-import type { TrackId } from '../project/schema';
+import type { PartId } from '../project/schema';
 import { barDuration } from './timing';
 
 /** A section of a DJ-friendly arrangement built from the one-bar loop. */
@@ -6,13 +6,13 @@ export interface Section {
   name: string;
   bars: number;
   /** Tracks that play in this section; others are silent. */
-  tracks: TrackId[];
+  tracks: PartId[];
   /** Why the section exists, shown to learners. */
   purpose: string;
 }
 
-const DRUMS_ONLY: TrackId[] = ['kick', 'closedHat', 'openHat'];
-const FULL: TrackId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass'];
+const DRUMS_ONLY: PartId[] = ['kick', 'closedHat', 'openHat'];
+const FULL: PartId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys'];
 
 /**
  * The "DJ tool" template: every section is a multiple of 8 bars, and it starts and ends with
@@ -21,8 +21,8 @@ const FULL: TrackId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass'
 export const DJ_TOOL: Section[] = [
   { name: 'Intro', bars: 16, tracks: DRUMS_ONLY, purpose: 'Drums only, so the DJ can beatmatch and blend in over the last track.' },
   { name: 'Groove', bars: 16, tracks: ['kick', 'clap', 'snare', 'closedHat', 'openHat'], purpose: 'Adds the backbeat. Tells the crowd the new track has arrived.' },
-  { name: 'Main', bars: 32, tracks: FULL, purpose: 'Everything in: the bass arrives. This is where the energy peaks.' },
-  { name: 'Break', bars: 8, tracks: ['clap', 'closedHat', 'openHat', 'bass'], purpose: 'Kick drops out for tension. The return of the kick feels huge.' },
+  { name: 'Main', bars: 32, tracks: FULL, purpose: 'Everything in: bass and chords arrive. This is where the energy peaks.' },
+  { name: 'Break', bars: 8, tracks: ['clap', 'closedHat', 'openHat', 'bass', 'keys'], purpose: 'Kick drops out for tension, chords carry the mood. The return of the kick feels huge.' },
   { name: 'Main 2', bars: 16, tracks: FULL, purpose: 'The payoff after the break.' },
   { name: 'Outro', bars: 16, tracks: DRUMS_ONLY, purpose: 'Drums only again, so the DJ can mix the next track in cleanly.' },
 ];

@@ -1,4 +1,6 @@
-import { DRUM_IDS, hitSteps, TRACKS, type Project, type TrackId } from '../project/schema';
+import { DRUM_IDS, hitSteps, TRACKS, type PartId, type Project, type TrackId } from '../project/schema';
+import { chordGroups, inKey, nameChord } from '../music/chords';
+import { spell } from '../music/keys';
 import type { StyleGuide } from '../styles';
 
 /**
@@ -17,7 +19,7 @@ export interface Finding {
   /** What to try. */
   fix: string;
   /** Cells to highlight when the learner presses "Show me". */
-  highlight?: { track: TrackId; steps: number[] }[];
+  highlight?: { track: PartId; steps: number[] }[];
 }
 
 export interface Strength {
@@ -202,6 +204,61 @@ export const RULES: Record<string, Rule> = {
     return out;
   },
 
+  outOfKey(p) {
+    const out = p.notes.filter((n) => !inKey(n.pitch, p.key));
+    if (out.length === 0) return null;
+    const names = [...new Set(out.map((n) => spell(n.pitch, p.key)))].join(', ');
+    return {
+      id: 'outOfKey',
+      severity: 2,
+      title: `${out.length} note${out.length > 1 ? 's' : ''} outside the key (${names})`,
+      why: 'Notes outside the key clash with the bass and the other chords unless you use them on purpose. They show up red in the piano roll.',
+      fix: 'Delete the red notes, or rebuild the chord from the palette: every palette chord is in your key.',
+      highlight: [{ track: 'keys', steps: [...new Set(out.map((n) => n.step))] }],
+    };
+  },
+
+  noChords(p, s) {
+    if (!s.harmony?.wantsChords || p.notes.length > 0 || active(p, 'kick').length === 0) return null;
+    return {
+      id: 'noChords',
+      severity: 1,
+      title: `${s.name} needs chords`,
+      why: `${s.name} lives in its chords: they carry the mood and give the vocal something to sit on. Drums alone sound like a sketch.`,
+      fix: `Pick a chord from the palette in Keys & chords and place one per bar. Try ${s.harmony.progression}.`,
+      highlight: [{ track: 'keys', steps: [0, 16, 32, 48] }],
+    };
+  },
+
+  plainTriads(p, s) {
+    if (!s.harmony?.extended) return null;
+    const chords = chordGroups(p.notes).filter((g) => g.pitches.length >= 3);
+    if (chords.length === 0 || chords.some((g) => g.pitches.length >= 4)) return null;
+    return {
+      id: 'plainTriads',
+      severity: 1,
+      title: 'Try 7th chords for a smoother sound',
+      why: `${s.name} uses 7th and 9th chords: four or five notes instead of three. The extra notes make chords sound warmer and more emotional.`,
+      fix: 'Switch the palette to 7ths and place your chords again over the old ones.',
+      highlight: [{ track: 'keys', steps: chords.map((g) => g.step) }],
+    };
+  },
+
+  oneChord(p) {
+    if (p.harmonyBars < 2) return null;
+    const chords = chordGroups(p.notes).filter((g) => g.pitches.length >= 3);
+    if (chords.length < 2) return null;
+    if (new Set(chords.map((g) => nameChord(g.pitches, p.key))).size > 1) return null;
+    return {
+      id: 'oneChord',
+      severity: 1,
+      title: 'The same chord repeats all the way through',
+      why: 'Moving between chords creates tension and release, the feeling of going somewhere and coming home. One repeated chord can work in techno, but it sounds static in most styles.',
+      fix: 'Change some of the chords. Start and end the loop on the home chord (i or I) for a sense of resolution.',
+      highlight: [{ track: 'keys', steps: chords.map((g) => g.step) }],
+    };
+  },
+
   busy(p) {
     const out: Finding[] = [];
     for (const id of ['kick', 'clap', 'snare', 'bass'] as const) {
@@ -230,7 +287,11 @@ function strengths(p: Project, s: StyleGuide, findings: Finding[]): Strength[] {
   if (!has('tempo')) out.push({ id: 'tempo', text: `Tempo sits in the ${s.name} range.` });
   if (s.kickSteps && !has('downbeat') && !has('fourOnTheFloor') && active(p, 'kick').length > 0)
     out.push({ id: 'kick', text: 'Solid four-on-the-floor kick.' });
-  if (active(p, 'bass').length > 0 && !has('kickBassClash')) out.push({ id: 'bass', text: 'Bass and kick take turns: clean low end.' });
+  if (s.kickBass === 'separate' && active(p, 'bass').length > 0 && !has('kickBassClash'))
+    out.push({ id: 'bass', text: 'Bass and kick take turns: clean low end.' });
+  if (s.kickBass === 'layer' && active(p, 'bass').some((x) => active(p, 'kick').includes(x)))
+    out.push({ id: 'bass', text: 'Bass locks to the kick: one big low hit.' });
+  if (p.notes.length > 0 && !has('outOfKey')) out.push({ id: 'inKey', text: 'Every chord note is in the key.' });
   if (!has('robotic') && active(p, 'closedHat').length + active(p, 'openHat').length >= 4)
     out.push({ id: 'dynamics', text: 'Hat velocities vary, so the groove feels human.' });
   return out;

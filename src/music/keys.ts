@@ -11,6 +11,22 @@ export interface MusicalKey {
 /** Spelling used by most DJ software (Rekordbox, Serato, Traktor). */
 export const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
 
+const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+/** Flat keys (F, Bb, Eb, Ab, Db major and their relative minors) spell notes with flats. */
+export function usesFlats(key: MusicalKey): boolean {
+  const majorTonic = key.mode === 'minor' ? (key.tonic + 3) % 12 : key.tonic;
+  return [5, 10, 3, 8, 1].includes(majorTonic);
+}
+
+/** Spell a pitch class the way a musician would in this key: Db in F minor, C# in A major. */
+export function spell(pitchClass: number, key?: MusicalKey): string {
+  const p = ((pitchClass % 12) + 12) % 12;
+  if (!key) return NOTE_NAMES[p];
+  return (usesFlats(key) ? FLAT_NAMES : SHARP_NAMES)[p];
+}
+
 const CAMELOT_MINOR = [5, 12, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10];
 const CAMELOT_MAJOR = [8, 3, 10, 5, 12, 7, 2, 9, 4, 11, 6, 1];
 

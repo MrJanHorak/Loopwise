@@ -15,7 +15,8 @@ function audition(track: TrackId, velocity: number) {
   });
 }
 
-export function StepGrid({ playStep }: { playStep: number }) {
+export function StepGrid({ playStep: loopStep }: { playStep: number }) {
+  const playStep = loopStep < 0 ? -1 : loopStep % STEPS;
   const pattern = useStore((s) => s.project.pattern);
   const mutes = useStore((s) => s.project.mutes);
   const highlight = useStore((s) => s.highlight);

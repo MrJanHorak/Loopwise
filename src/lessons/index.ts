@@ -1,6 +1,7 @@
 import { analyze } from '../coach/analyze';
-import { hitSteps, newProject, patternFrom, type Project, type TrackId } from '../project/schema';
-import { getStyle } from '../styles';
+import { emptyPattern, hitSteps, newProject, patternFrom, type PartId, type Project, type TrackId } from '../project/schema';
+import { getStyle, RNB } from '../styles';
+import { chordGroups } from '../music/chords';
 
 export interface LessonStep {
   title: string;
@@ -8,7 +9,7 @@ export interface LessonStep {
   /** The reason behind the step. Loopwise always teaches why, not just which button to press. */
   why: string;
   hint: string;
-  highlight?: { track: TrackId; steps: number[] }[];
+  highlight?: { track: PartId; steps: number[] }[];
   check: (p: Project) => boolean;
 }
 
@@ -245,7 +246,84 @@ export const BOOMBAP_LESSON_2: Lesson = {
   outro: 'You took a robotic beat and gave it feel: a free kick, swing, accents and a ghost note. Those four tools work in every style. Export a 4-bar loop to rap or sing over.',
 };
 
-export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2];
+const chordsOf = (p: Project) => chordGroups(p.notes).filter((g) => g.pitches.length >= 3);
+const BAR_STARTS = [0, 16, 32, 48];
+
+export const RNB_LESSON_3: Lesson = {
+  id: 'rnb-3-chords',
+  level: 3,
+  skill: 'Bass & harmony',
+  title: 'Chords that feel like R&B',
+  styleId: 'rnb',
+  summary: 'Build a four-chord R&B loop with 7ths and 9ths, and hear the bass follow every chord change.',
+  start: () =>
+    newProject({
+      title: 'Late night chords',
+      bpm: 90,
+      swing: 0.2,
+      styleId: 'rnb',
+      key: { tonic: 5, mode: 'minor' },
+      harmonyBars: 4,
+      // R&B drums from the style example, but no bass yet: the learner adds it in step 4.
+      pattern: { ...structuredClone(RNB.example), bass: emptyPattern().bass },
+    }),
+  steps: [
+    {
+      title: 'The home chord',
+      instruction: 'In Keys & chords, pick the "i" chord (Fm) on the palette and click the first column of bar 1.',
+      why: 'Every key has a home chord, built on its first note. It feels like rest. Songs leave home and come back, and that journey is what moves people.',
+      hint: 'The highlighted column is bar 1, beat 1. Any row works: the palette places the whole chord.',
+      highlight: [{ track: 'keys', steps: [0] }],
+      check: (p) => chordsOf(p).some((g) => g.step === 0 && g.pitches[0] % 12 === p.key.tonic),
+    },
+    {
+      title: 'A four-chord loop',
+      instruction: 'Place a chord at the start of bars 2, 3 and 4. Try VI, III, then VII.',
+      why: 'Chords built from the same key always fit together. "i – VI – III – VII" is a classic minor loop: it drifts away from home and the last chord pulls you back to the start.',
+      hint: 'One chord per bar, each one bar long. Listen to how the mood changes on each.',
+      highlight: [{ track: 'keys', steps: BAR_STARTS }],
+      check: (p) => {
+        const c = chordsOf(p).filter((g) => BAR_STARTS.includes(g.step));
+        return c.length === 4 && new Set(c.map((g) => g.pitches[0] % 12)).size >= 3;
+      },
+    },
+    {
+      title: 'Make them 7ths',
+      instruction: 'Switch the palette to 7ths and place all four chords again over the old ones.',
+      why: 'A 7th chord adds a fourth note on top. It softens the chord and makes it sound warm and a little wistful: the sound of R&B and neo-soul.',
+      hint: 'Placing a chord where one already starts replaces it.',
+      check: (p) => {
+        const c = chordsOf(p);
+        return c.length >= 4 && c.every((g) => g.pitches.length >= 4);
+      },
+    },
+    {
+      title: 'Bring in the bass',
+      instruction: 'Add Sub bass notes on steps 1 and 11 in the step sequencer, then press Play.',
+      why: 'The sub bass plays the root of whichever chord is sounding, so one bass pattern follows all four chords. Bass on the root makes each chord change land with weight.',
+      hint: 'Sub bass row, steps 1 and 11 (with the kicks).',
+      highlight: [{ track: 'bass', steps: [0, 10] }],
+      check: (p) => p.pattern.bass[0] > 0 && hitSteps(p.pattern.bass).length >= 2,
+    },
+    {
+      title: 'Add colour with a 9th',
+      instruction: 'Switch to 9ths and replace one chord, for example the last one.',
+      why: 'A 9th adds a fifth note that floats above the chord. Used on one or two chords it adds colour without getting cluttered.',
+      hint: 'Pick a chord on the 9ths palette and click the start of bar 4.',
+      check: (p) => chordsOf(p).some((g) => g.pitches.length >= 5),
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Get your Coach score to 85 or more, with every note in the key.',
+      why: 'Notes outside the key clash with the bass. The palette keeps you in key, but single notes can stray. Out-of-key notes show up red.',
+      hint: 'Open the Coach and fix the top tip first.',
+      check: (p) => score(p) >= 85 && !analyze(p, getStyle(p.styleId)).findings.some((f) => f.id === 'outOfKey'),
+    },
+  ],
+  outro: 'You wrote a real R&B progression with 7ths and 9ths, and a bass that follows it. In the DJ tool export, the chords arrive in the Main section and carry the Break.',
+};
+
+export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3];
 
 /** Index of the first step not yet completed (steps must be done in order). */
 export function progress(lesson: Lesson, p: Project): number {

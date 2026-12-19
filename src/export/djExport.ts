@@ -5,6 +5,7 @@ import { cuePoints, DJ_TOOL, formatTime, totalBars, type Section } from '../engi
 import { buildId3 } from './id3';
 import { encodeWav, peak, type PcmSource } from './wav';
 import { integratedLoudness } from '../coach/loudness';
+import { masterAudio } from './master';
 
 export type ExportKind = 'djTool' | 'loop';
 
@@ -33,12 +34,26 @@ export function exportedLoudness(buffer: PcmSource): number {
   return integratedLoudness(buffer) + EXPORT_PEAK_DB - 20 * Math.log10(p);
 }
 
-export function encodeExport(buffer: PcmSource, p: Project, kind: ExportKind): Uint8Array {
+/** Rendered audio after the final stage: mastered to the project's target, or just peak-normalized. */
+export interface FinishedAudio {
+  pcm: PcmSource;
+  lufs: number;
+  maxReductionDb: number;
+  mastered: boolean;
+}
+
+export function finishAudio(buffer: PcmSource, p: Project): FinishedAudio {
+  if (p.masterTarget === null) return { pcm: buffer, lufs: exportedLoudness(buffer), maxReductionDb: 0, mastered: false };
+  return { ...masterAudio(buffer, { targetLufs: p.masterTarget, ceilingDb: EXPORT_PEAK_DB }), mastered: true };
+}
+
+export function encodeExport(audio: FinishedAudio, p: Project, kind: ExportKind): Uint8Array {
   const style = getStyle(p.styleId);
   const comment = kind === 'djTool' ? djComment(p) : `${camelot(p.key)} - seamless ${p.bpm} BPM loop`;
-  return encodeWav(buffer, {
+  return encodeWav(audio.pcm, {
     bitDepth: 24,
-    normalizeTo: EXPORT_PEAK_DB,
+    // The limiter already set the peak; otherwise normalize so the file still has DJ headroom.
+    normalizeTo: audio.mastered ? undefined : EXPORT_PEAK_DB,
     info: { INAM: p.title, IART: p.artist, IGNR: style.name, ICMT: comment, ISFT: 'Loopwise' },
     id3: buildId3({
       title: p.title,

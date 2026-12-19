@@ -13,6 +13,7 @@
   --drum: #ff7a45;
   --bass: #60a5fa;
   --keys: #a78bfa;
+  --lead: #34d399;
   --drums: #3a3f4c;
   --drums2: #5b4a3e;
   --full: #a8552f;
@@ -206,5 +207,12 @@ details summary { cursor: pointer; color: var(--accent2); }
 .roll-cell.hl { background: rgba(255, 209, 102, 0.18); }
 .roll-playhead { position: absolute; top: 0; bottom: 0; background: rgba(255, 209, 102, 0.16); pointer-events: none; }
 .roll-note { position: absolute; padding: 0; border-radius: 3px; background: var(--keys); border: 1px solid #c4b5fd; }
+.roll-note.lead { background: var(--lead); border-color: #a7f3d0; }
 .roll-note.out { background: var(--bad); border-color: #fecaca; }
+.roll-note.ghost { pointer-events: none; opacity: 0.22; border: none; }
+.part-switch button { font-weight: 600; font-size: 0.95rem; }
 .roll-note.muted { opacity: 0.35; }
+.master-field { margin-top: 0.4rem; }
+.master-field select { max-width: 240px; }
+.master-field em { font-style: normal; font-size: 0.8rem; }
+.warn-text { color: var(--warn); }

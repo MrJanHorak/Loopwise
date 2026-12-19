@@ -192,3 +192,45 @@ export function triggerKeys(
     o.stop(end);
   }
 }
+
+/**
+ * A bright, plucky lead for melodies and hooks: a sawtooth and a square an octave apart through
+ * a filter that opens on each note and closes quickly, so fast lines stay clear over the chords.
+ */
+export function triggerLead(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  time: number,
+  frequency: number,
+  velocity: number,
+  duration: number,
+) {
+  const v = Math.max(0, Math.min(1, velocity)) * 0.12;
+  const hold = Math.max(0.06, duration);
+  const release = 0.12;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 4;
+  lp.frequency.setValueAtTime(5000 * (0.6 + 0.4 * velocity), time);
+  lp.frequency.exponentialRampToValueAtTime(1400, time + Math.min(0.25, hold));
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, time);
+  g.gain.linearRampToValueAtTime(v, time + 0.004);
+  g.gain.exponentialRampToValueAtTime(v * 0.6, time + 0.12);
+  g.gain.setValueAtTime(v * 0.6, time + hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + hold + release);
+  lp.connect(g).connect(out);
+  for (const [type, mult, level] of [
+    ['sawtooth', 1, 1],
+    ['square', 0.5, 0.35], // octave below for body
+  ] as const) {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.value = frequency * mult;
+    const og = ctx.createGain();
+    og.gain.value = level;
+    o.connect(og).connect(lp);
+    o.start(time);
+    o.stop(time + hold + release + 0.02);
+  }
+}

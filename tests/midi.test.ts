@@ -37,16 +37,17 @@ describe('MIDI export', () => {
     key: { tonic: 5, mode: 'minor' },
     pattern: patternFrom({ kick: [0, 8], snare: [4], bass: [0] }),
     notes: [{ step: 0, pitch: 53, length: 16, velocity: 0.8 }, { step: 0, pitch: 56, length: 16, velocity: 0.8 }],
+    lead: [{ step: 2, pitch: 72, length: 2, velocity: 0.9 }],
   });
   const bytes = encodeMidi(p, 4);
 
-  it('writes a format-1 header with 4 tracks', () => {
+  it('writes a format-1 header with 5 tracks', () => {
     expect(String.fromCharCode(...bytes.subarray(0, 4))).toBe('MThd');
     const dv = new DataView(bytes.buffer);
     expect(dv.getUint16(8)).toBe(1);
-    expect(dv.getUint16(10)).toBe(4);
+    expect(dv.getUint16(10)).toBe(5);
     expect(dv.getUint16(12)).toBe(PPQ);
-    expect(readTracks(bytes)).toHaveLength(4);
+    expect(readTracks(bytes)).toHaveLength(5);
   });
 
   it('stores the tempo', () => {
@@ -68,6 +69,11 @@ describe('MIDI export', () => {
     expect(b).toHaveLength(4);
     expect(b[0][2] % 12).toBe(5);
     expect(noteOns(keys).map((e) => e[2])).toEqual([53, 56]);
+  });
+
+  it('writes the melody on its own track and channel', () => {
+    const lead = noteOns(readTracks(bytes)[4]);
+    expect(lead).toEqual([[48, 2, 72, 114]]);
   });
 
   it('applies swing to off-beat 16ths', () => {

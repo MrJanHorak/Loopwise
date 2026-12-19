@@ -12,8 +12,10 @@ export const BEATS_PER_BAR = 4;
 export type DrumVoice = 'kick' | 'snare' | 'clap' | 'closedHat' | 'openHat';
 export type TrackId = DrumVoice | 'bass';
 /** Everything that can be muted or switched on per arrangement section: step tracks plus the piano-roll keys. */
-export type PartId = TrackId | 'keys';
-export const PART_IDS: PartId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys'];
+export type PartId = TrackId | 'keys' | 'lead';
+export const PART_IDS: PartId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys', 'lead'];
+/** The two piano-roll parts: chords (keys) and melody (lead). */
+export type NotePart = 'keys' | 'lead';
 
 /** How many bars the chord (keys) loop can be. Drums always loop every bar. */
 export const HARMONY_BAR_OPTIONS = [1, 2, 4] as const;
@@ -45,8 +47,12 @@ export interface Project {
   pattern: Pattern;
   /** Piano-roll notes (keys / chords), looping every `harmonyBars` bars. */
   notes: Note[];
+  /** Piano-roll melody notes (the lead / hook), on the same loop as the chords. */
+  lead: Note[];
   harmonyBars: number;
   mutes: Record<PartId, boolean>;
+  /** Loudness the mastering limiter aims for on export (LUFS), or null for no limiter. */
+  masterTarget: number | null;
 }
 
 export const VELOCITY_LEVELS = [1, 0.7, 0.45] as const;
@@ -74,8 +80,10 @@ export function newProject(partial: Partial<Project> = {}): Project {
     key: { tonic: 9, mode: 'minor' },
     pattern: emptyPattern(),
     notes: [],
+    lead: [],
     harmonyBars: 4,
     mutes: noMutes(),
+    masterTarget: -11,
     ...partial,
   };
 }
@@ -120,17 +128,21 @@ export function normalizeProject(raw: unknown): Project {
   // Version 1 projects had no notes; anything malformed is dropped.
   const harmonyBars = HARMONY_BAR_OPTIONS.includes(Number(r.harmonyBars) as 1) ? Number(r.harmonyBars) : base.harmonyBars;
   const loopSteps = harmonyBars * STEPS;
-  const notes: Note[] = Array.isArray(r.notes)
-    ? r.notes
-        .filter((n) => n && [n.step, n.pitch, n.length, n.velocity].every((x) => Number.isFinite(Number(x))))
-        .map((n) => ({
-          step: Math.round(Number(n.step)),
-          pitch: Math.round(Number(n.pitch)),
-          length: Math.max(1, Math.round(Number(n.length))),
-          velocity: Math.min(1, Math.max(0.05, Number(n.velocity))),
-        }))
-        .filter((n) => n.step >= 0 && n.step < loopSteps && n.pitch >= 24 && n.pitch <= 96)
-    : [];
+  const cleanNotes = (raw: unknown): Note[] =>
+    Array.isArray(raw)
+      ? (raw as Partial<Note>[])
+          .filter((n) => n && [n.step, n.pitch, n.length, n.velocity].every((x) => Number.isFinite(Number(x))))
+          .map((n) => ({
+            step: Math.round(Number(n.step)),
+            pitch: Math.round(Number(n.pitch)),
+            length: Math.max(1, Math.round(Number(n.length))),
+            velocity: Math.min(1, Math.max(0.05, Number(n.velocity))),
+          }))
+          .filter((n) => n.step >= 0 && n.step < loopSteps && n.pitch >= 24 && n.pitch <= 96)
+      : [];
+  // Fields added after version 1 (notes, lead) default to empty.
+  const notes = cleanNotes(r.notes);
+  const lead = cleanNotes(r.lead);
   return {
     ...base,
     title: typeof r.title === 'string' ? r.title : base.title,
@@ -144,8 +156,11 @@ export function normalizeProject(raw: unknown): Project {
         : base.key,
     pattern,
     notes,
+    lead,
     harmonyBars,
     mutes,
+    masterTarget:
+      r.masterTarget === null ? null : Number.isFinite(Number(r.masterTarget)) && r.masterTarget !== undefined ? Math.min(-6, Math.max(-20, Number(r.masterTarget))) : base.masterTarget,
   };
 }
 

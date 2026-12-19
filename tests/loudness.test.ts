@@ -51,7 +51,8 @@ describe('integrated loudness (BS.1770)', () => {
 
   it('describes readings for DJs', () => {
     expect(describeLoudness(-8).label).toBe('Club loud');
-    expect(describeLoudness(-12).label).toBe('Moderate');
+    expect(describeLoudness(-11).label).toBe('Club loud');
+    expect(describeLoudness(-13).label).toBe('Moderate');
     expect(describeLoudness(-20).label).toBe('Quiet');
     expect(describeLoudness(-5).label).toBe('Very loud');
   });

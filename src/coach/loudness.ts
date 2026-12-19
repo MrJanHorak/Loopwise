@@ -99,17 +99,17 @@ export function describeLoudness(lufs: number): { label: string; advice: string 
       advice: 'Louder than most club tracks. Push further and the kick loses punch. DJs can always turn up; they can\'t undo squashing.',
     };
   }
-  if (lufs >= -10) {
-    return { label: 'Club loud', advice: 'Right where most dance and hip-hop releases sit (about −10 to −7 LUFS). It will match other tracks in a DJ set.' };
+  if (lufs >= -11.5) {
+    return { label: 'Club loud', advice: 'Right where most dance and hip-hop releases sit (about −11 to −7 LUFS). It will match other tracks in a DJ set.' };
   }
-  if (lufs >= -14) {
+  if (lufs >= -15) {
     return {
       label: 'Moderate',
-      advice: 'Quieter than most club tracks (about −10 to −7 LUFS), so DJs will need to turn it up. Mastering with a limiter, a later lesson, closes the gap.',
+      advice: 'Quieter than most club tracks (about −11 to −7 LUFS), so DJs will need to turn it up. Set Mastering to Balanced or Club to close the gap.',
     };
   }
   return {
     label: 'Quiet',
-    advice: 'Much quieter than club tracks. Check your levels, then use a limiter when you master (a later lesson).',
+    advice: 'Much quieter than club tracks. Set Mastering to Club or Balanced, or check that your parts are not muted.',
   };
 }

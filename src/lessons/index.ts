@@ -1,7 +1,7 @@
 import { analyze } from '../coach/analyze';
 import { emptyPattern, hitSteps, newProject, patternFrom, type PartId, type Project, type TrackId } from '../project/schema';
-import { getStyle, RNB } from '../styles';
-import { chordGroups } from '../music/chords';
+import { getStyle, HOUSE, RNB } from '../styles';
+import { chordGroups, diatonicChord, soundingPitchClasses } from '../music/chords';
 
 export interface LessonStep {
   title: string;
@@ -323,7 +323,74 @@ export const RNB_LESSON_3: Lesson = {
   outro: 'You wrote a real R&B progression with 7ths and 9ths, and a bass that follows it. In the DJ tool export, the chords arrive in the Main section and carry the Break.',
 };
 
-export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3];
+const MOTIF_END = 32; // bars 1-2
+
+export const HOOK_LESSON_4: Lesson = {
+  id: 'hook-4-melody',
+  level: 4,
+  skill: 'Melody & hooks',
+  title: 'Write a hook people remember',
+  styleId: 'house',
+  summary: 'Write a two-bar motif over house chords, land it on chord notes, then repeat it with a twist: the recipe behind most hooks.',
+  start: () => {
+    const key = { tonic: 9, mode: 'minor' as const };
+    // Am7 - Fmaj7 - G7 - Am7, one chord per bar
+    const notes = [0, 5, 6, 0].flatMap((degree, bar) =>
+      diatonicChord(key, degree, 4).pitches.map((pitch) => ({ step: bar * 16, pitch, length: 16, velocity: 0.7 })),
+    );
+    return newProject({ title: 'My first hook', bpm: 124, styleId: 'house', key, harmonyBars: 4, pattern: structuredClone(HOUSE.example), notes });
+  },
+  steps: [
+    {
+      title: 'A two-bar motif',
+      instruction: 'In Keys & chords, switch to Melody. Place 3 to 8 short notes in bars 1 and 2.',
+      why: 'A hook starts as a "motif": a tiny musical idea, short enough to remember after one listen. Fewer notes with space between them is easier to remember than a long run.',
+      hint: 'Length 1/8 is a good start. Stay on the lighter rows: those notes are in the key.',
+      highlight: [{ track: 'lead', steps: [0, 4, 8, 12, 16, 20, 24, 28] }],
+      check: (p) => {
+        const n = p.lead.filter((x) => x.step < MOTIF_END).length;
+        return n >= 3 && n <= 8;
+      },
+    },
+    {
+      title: 'Start on a chord note',
+      instruction: 'Make sure there is a melody note on the very first step that is also a note of the Am7 chord (A, C, E or G).',
+      why: 'Notes that belong to the chord underneath sound stable and "right", especially on the beat. Starting there anchors the hook, so the notes that follow can wander more freely.',
+      hint: 'The faint purple notes behind the melody are the chord. Put a melody note on step 1 on one of their rows, an octave higher if you like.',
+      highlight: [{ track: 'lead', steps: [0] }],
+      check: (p) => {
+        const first = p.lead.find((n) => n.step === 0);
+        return !!first && soundingPitchClasses(p.notes, 0).has(first.pitch % 12);
+      },
+    },
+    {
+      title: 'Repeat it with a twist',
+      instruction: 'Copy your motif\'s rhythm into bars 3 and 4, but change at least one note, usually the last one.',
+      why: 'Repetition makes a hook stick; a small change keeps it interesting. Musicians call it "call and response" or a question and an answer. Bar 3 asks again, the changed ending answers.',
+      hint: 'Place notes at the same positions in bars 3–4 as in bars 1–2, then move one of them up or down.',
+      highlight: [{ track: 'lead', steps: [32, 36, 40, 44, 48, 52, 56, 60] }],
+      check: (p) => {
+        const first = p.lead.filter((n) => n.step < MOTIF_END);
+        const second = p.lead.filter((n) => n.step >= MOTIF_END);
+        if (first.length === 0 || second.length === 0) return false;
+        const pitchAt = new Map(second.map((n) => [n.step - MOTIF_END, n.pitch]));
+        const repeated = first.filter((n) => pitchAt.has(n.step)).length;
+        const changed = first.some((n) => pitchAt.has(n.step) && pitchAt.get(n.step) !== n.pitch) || second.length !== first.length;
+        return repeated / first.length >= 0.75 && changed;
+      },
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Get your Coach score to 85 or more. Press Play and sing the hook back. If you can, it works.',
+      why: 'The coach checks that melody notes on the beat fit the chords, the melody has space to breathe, and it stays in a singable range.',
+      hint: 'Fix the top tip first. "Show me" highlights the notes it means.',
+      check: (p) => score(p) >= 85 && p.lead.length >= 4,
+    },
+  ],
+  outro: 'You wrote a real hook: a motif, anchored on a chord note, repeated with a twist. In the DJ tool export the hook plays in Main and Main 2 but stays out of the Break, so it feels like a payoff when it comes back.',
+};
+
+export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4];
 
 /** Index of the first step not yet completed (steps must be done in order). */
 export function progress(lesson: Lesson, p: Project): number {

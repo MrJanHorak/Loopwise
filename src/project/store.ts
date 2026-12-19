@@ -11,6 +11,7 @@ import {
   STEPS,
   VELOCITY_LEVELS,
   type Note,
+  type NotePart,
   type PartId,
   type Project,
   type TrackId,
@@ -19,6 +20,11 @@ import {
 /** Straight for styles that allow it, otherwise the middle of the style's swing range. */
 export function defaultSwing(range: { min: number; max: number }): number {
   return range.min === 0 ? 0 : Math.round(((range.min + range.max) / 2) * 100) / 100;
+}
+
+/** Drop notes past the loop end and trim ones that overhang it. */
+function trimNotes(notes: Note[], loopSteps: number): Note[] {
+  return notes.filter((n) => n.step < loopSteps).map((n) => ({ ...n, length: Math.min(n.length, loopSteps - n.step) }));
 }
 
 export type Highlight = { track: PartId; steps: number[] }[] | null;
@@ -42,12 +48,13 @@ interface State {
   setArtist: (artist: string) => void;
   toggleMute: (track: PartId) => void;
   /** Add one piano-roll note (replacing any note that starts at the same step and pitch). */
-  addNote: (note: Note) => void;
-  removeNote: (step: number, pitch: number) => void;
+  addNote: (note: Note, part?: NotePart) => void;
+  removeNote: (step: number, pitch: number, part?: NotePart) => void;
   /** Put a chord at a step, replacing whatever started there. */
   stampChord: (step: number, pitches: number[], length: number) => void;
   setHarmonyBars: (bars: number) => void;
-  clearNotes: () => void;
+  setMasterTarget: (target: number | null) => void;
+  clearNotes: (part?: NotePart) => void;
   clearPattern: () => void;
   loadExample: () => void;
   startLesson: (id: string) => void;
@@ -93,12 +100,16 @@ export const useStore = create<State>()(
       setTitle: (title) => set((s) => update(s, { title })),
       setArtist: (artist) => set((s) => update(s, { artist })),
       toggleMute: (track) => set((s) => update(s, { mutes: { ...s.project.mutes, [track]: !s.project.mutes[track] } })),
-      addNote: (note) =>
-        set((s) =>
-          update(s, { notes: [...s.project.notes.filter((n) => !(n.step === note.step && n.pitch === note.pitch)), note] }),
-        ),
-      removeNote: (step, pitch) =>
-        set((s) => update(s, { notes: s.project.notes.filter((n) => !(n.step === step && n.pitch === pitch)) })),
+      addNote: (note, part = 'keys') =>
+        set((s) => {
+          const field = part === 'keys' ? 'notes' : 'lead';
+          return update(s, { [field]: [...s.project[field].filter((n) => !(n.step === note.step && n.pitch === note.pitch)), note] });
+        }),
+      removeNote: (step, pitch, part = 'keys') =>
+        set((s) => {
+          const field = part === 'keys' ? 'notes' : 'lead';
+          return update(s, { [field]: s.project[field].filter((n) => !(n.step === step && n.pitch === pitch)) });
+        }),
       stampChord: (step, pitches, length) =>
         set((s) =>
           update(s, {
@@ -113,12 +124,12 @@ export const useStore = create<State>()(
           update(s, {
             harmonyBars: bars,
             // Drop notes past the new loop end and trim ones that overhang it.
-            notes: s.project.notes
-              .filter((n) => n.step < bars * STEPS)
-              .map((n) => ({ ...n, length: Math.min(n.length, bars * STEPS - n.step) })),
+            notes: trimNotes(s.project.notes, bars * STEPS),
+            lead: trimNotes(s.project.lead, bars * STEPS),
           }),
         ),
-      clearNotes: () => set((s) => update(s, { notes: [] })),
+      setMasterTarget: (masterTarget) => set((s) => update(s, { masterTarget })),
+      clearNotes: (part = 'keys') => set((s) => update(s, part === 'keys' ? { notes: [] } : { lead: [] })),
       clearPattern: () => set((s) => ({ ...update(s, { pattern: emptyPattern() }), highlight: null })),
 
       loadExample: () =>
@@ -128,6 +139,7 @@ export const useStore = create<State>()(
             ...update(s, {
               pattern: structuredClone(style.example),
               notes: style.exampleNotes ? style.exampleNotes() : [],
+              lead: [],
               harmonyBars: 4,
               bpm: style.tempo.typical,
               swing: defaultSwing(style.swing),

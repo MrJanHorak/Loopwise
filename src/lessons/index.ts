@@ -618,6 +618,78 @@ export const MIX_LESSON_7: Lesson = {
 
 const measuredIds = (p: Project, r: FinishReport | null) => (r ? finishFindings(r, p, [], getStyle(p.styleId)).map((f) => f.id) : null);
 
+const eqOk = (lo: number, hi: number) => (f: number) => f >= lo && f <= hi;
+const hatsSounding = (p: Project) => (['closedHat', 'openHat'] as const).filter((id) => !p.mutes[id] && hitSteps(p.pattern[id]).length > 0);
+
+export const EQ_LESSON_7: Lesson = {
+  id: 'eq-7-carve',
+  level: 7,
+  skill: 'Mixing',
+  title: 'Carve space with EQ',
+  styleId: 'house',
+  summary: 'Every part is in, but they fight: boomy chords, fizzy hats, a melody you can\'t quite hear and a kick with no click. Give each part its own frequency range.',
+  start: () => {
+    const p = ARRANGE_LESSON_5.start();
+    const mix = flatMix();
+    mix.keys = { ...mix.keys, level: 2, eqLow: 5 };
+    mix.lead = { ...mix.lead, eqMid: -5, eqMidFreq: 2500 };
+    mix.closedHat = { ...mix.closedHat, eqHigh: 6 };
+    mix.openHat = { ...mix.openHat, eqHigh: 6 };
+    mix.bass = { ...mix.bass, duck: 0.5 };
+    return { ...p, title: 'Crowded mix', arrangement: newProject().arrangement, mix, sound: cloneSound() };
+  },
+  steps: [
+    {
+      title: 'Take the boom out of the chords',
+      instruction: 'In the Mixer, open the Chords EQ (the EQ button at the end of the row) and bring Low back to 0 dB or below.',
+      why: 'An EQ turns ranges of frequencies up or down. The Low band (below 120 Hz) is the bass\'s home. Chords boosted there stack boom on top of the bassline.',
+      hint: 'Double-click a slider to snap it back to 0.',
+      check: (p) => p.mix.keys.eqLow <= 0,
+    },
+    {
+      title: 'Cut the mud',
+      instruction: 'Still on the Chords EQ: set the Mid frequency to around 300 Hz (the "Mud 300" button) and cut it by 3 dB or more.',
+      why: 'Chords, bass and kick all have energy around 200–500 Hz. Too much there sounds boxy and muddy. A small cut on the chords lets the bass speak without making the chords any quieter where they matter.',
+      hint: 'Listen while you sweep the cut: the chords get a little thinner on their own, but the whole mix gets clearer.',
+      check: (p) => p.mix.keys.eqMid <= -3 && eqOk(200, 600)(p.mix.keys.eqMidFreq),
+    },
+    {
+      title: 'Let the melody through',
+      instruction: 'Someone cut the melody right where it lives. Open the Melody EQ and boost its Mid by 2–4 dB somewhere between 1.5 and 4 kHz.',
+      why: 'The ear is most sensitive between 2 and 5 kHz. A small boost there makes a part "come forward" without turning it up, which is how a hook cuts through a busy mix.',
+      hint: 'The "Bite 2.5k" button puts the band in the right place.',
+      check: (p) => p.mix.lead.eqMid >= 2 && eqOk(1500, 4000)(p.mix.lead.eqMidFreq),
+    },
+    {
+      title: 'Tame the hats',
+      instruction: 'The hats have a big high boost. Bring their High EQ back to 0 dB or below.',
+      why: 'Above 6 kHz is "air": a little is exciting, too much is tiring, and club systems play it loud. Hats already live up there, so they rarely need a boost.',
+      hint: 'Do it on every hat that plays.',
+      check: (p) => hatsSounding(p).every((id) => p.mix[id].eqHigh <= 0),
+    },
+    {
+      title: 'Give the kick its click',
+      instruction: 'Open the Kick EQ and boost its Mid by 2 dB or more between 2.5 and 5 kHz.',
+      why: 'A kick is a low boom plus a short click at the start. On small speakers you only hear the click, so a little boost there keeps the kick audible everywhere without adding any low end.',
+      hint: 'Try the "Click 4k" button.',
+      check: (p) => p.mix.kick.eqMid >= 2 && eqOk(2500, 5000)(p.mix.kick.eqMidFreq),
+    },
+    {
+      title: 'Coach check',
+      instruction: 'In "Finish & compare", press Measure. Clear every mixing and finishing tip and get the score to 85 or more.',
+      why: 'EQ moves interact: cutting one part makes room for another. Measuring checks the result as a whole, the way a club system will play it.',
+      hint: '"Show me" on an EQ tip opens the right channel\'s EQ.',
+      check: (p, c) =>
+        c.fresh &&
+        !!c.finish &&
+        !(measuredIds(p, c.finish) ?? ['x']).length &&
+        !analyze(p, getStyle(p.styleId), c.finish).findings.some((f) => f.id.startsWith('mix')) &&
+        analyze(p, getStyle(p.styleId), c.finish).score >= 85,
+    },
+  ],
+  outro: 'You cut what was in the way, boosted only where a part needed to come forward, and checked it by measuring. That is how mixes are carved: each part gets its own frequency range, like instruments in a band.',
+};
+
 export const FINISH_LESSON_8: Lesson = {
   id: 'finish-8-reference',
   level: 8,
@@ -690,7 +762,7 @@ export const FINISH_LESSON_8: Lesson = {
   outro: 'You measured, balanced, mastered and referenced a track: the finishing loop every producer goes round before a release. Export the DJ tool now: it is club loud, true-peak safe and ready to play.',
 };
 
-export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4, ARRANGE_LESSON_5, SOUND_LESSON_6, MIX_LESSON_7, FINISH_LESSON_8];
+export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4, ARRANGE_LESSON_5, SOUND_LESSON_6, MIX_LESSON_7, EQ_LESSON_7, FINISH_LESSON_8];
 
 /** Levels on the skill tree that have no lesson yet, shown as "coming soon" in the lesson list. */
 export const COMING_SOON: { level: number; skill: string; title: string; summary: string }[] = [

@@ -1,4 +1,4 @@
-import { DRUM_IDS, hitSteps, TRACKS, type PartId, type Project, type TrackId } from '../project/schema';
+import { DRUM_IDS, hitSteps, PART_IDS, PART_LABELS, TRACKS, type PartId, type Project, type TrackId } from '../project/schema';
 import { chordGroups, inKey, nameChord, soundingPitchClasses } from '../music/chords';
 import { spell } from '../music/keys';
 import type { StyleGuide } from '../styles';
@@ -33,6 +33,8 @@ export interface Finding {
   sound?: Instrument[];
   /** Comes from measuring the rendered audio (Finish & compare). */
   finish?: boolean;
+  /** A channel whose EQ "Show me" opens. */
+  eq?: PartId;
 }
 
 export interface Strength {
@@ -186,7 +188,8 @@ export const RULES: Record<string, Rule> = {
   mixMud(p) {
     if (!mixing(p)) return null;
     if (!sounding(p, 'bass')) return null;
-    const muddy = (['keys', 'lead'] as const).filter((id) => sounding(p, id) && p.mix[id].lowCut < 100);
+    // A low cut of 100 Hz or more, or a deep low-shelf cut, both clear the lows.
+    const muddy = (['keys', 'lead'] as const).filter((id) => sounding(p, id) && p.mix[id].lowCut < 100 && p.mix[id].eqLow > -6);
     if (!muddy.length) return null;
     return {
       id: 'mixMud',
@@ -195,6 +198,41 @@ export const RULES: Record<string, Rule> = {
       why: 'Chords and melodies carry low frequencies you barely notice on their own. Stacked on the bass they turn into mud. Cutting them below about 120 Hz leaves the low end to the kick and bass.',
       fix: 'Set Low cut to 120 Hz or higher on the highlighted channels. ' + MIX_FIX,
       mix: [...muddy],
+    };
+  },
+
+  /** Boosting the lows of anything but kick and bass stacks low end on top of the bass. */
+  mixEqLowBoost(p) {
+    if (!mixing(p) || !sounding(p, 'bass')) return null;
+    const boosted = PART_IDS.filter((id) => id !== 'kick' && id !== 'bass' && sounding(p, id) && p.mix[id].eqLow > 2);
+    if (!boosted.length) return null;
+    const names = boosted.map((id) => PART_LABELS[id].toLowerCase()).join(' and ');
+    return {
+      id: 'mixEqLowBoost',
+      severity: 1,
+      title: `Low boost on the ${names}`,
+      why: 'Boosting below 120 Hz on anything but the kick and bass piles more low end on top of them. On a club system that is boom and mud, not weight.',
+      fix: 'Bring the Low EQ back to 0 or below. If the part sounds thin, boost its Mid a little instead, or turn the whole channel up.',
+      mix: boosted,
+      eq: boosted[0],
+    };
+  },
+
+  /** "Cut before you boost": several boosts and no cuts usually means fighting the mix instead of making room. */
+  mixEqBoostOnly(p) {
+    if (!mixing(p)) return null;
+    const live = PART_IDS.filter((id) => sounding(p, id));
+    const bands = live.flatMap((id) => [p.mix[id].eqLow, p.mix[id].eqMid, p.mix[id].eqHigh]);
+    const boosts = live.filter((id) => Math.max(p.mix[id].eqLow, p.mix[id].eqMid, p.mix[id].eqHigh) >= 3);
+    if (boosts.length < 2 || bands.some((g) => g < 0)) return null;
+    return {
+      id: 'mixEqBoostOnly',
+      severity: 1,
+      title: 'Cut before you boost',
+      why: 'Every EQ here is boosting. Boosts make each part louder in its range until they all fight for space, and the limiter has to work harder. Cutting what one part does not need makes room for another.',
+      fix: 'Find what is in the way and cut it instead: the chords around 300 Hz to make room for the bass, or the chords around 2.5 kHz to make room for the melody.',
+      mix: boosts,
+      eq: boosts[0],
     };
   },
 

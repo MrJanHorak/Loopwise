@@ -1,4 +1,4 @@
-import { MIX_PARTS, type Mix, type MixPart } from '../project/mix';
+import { EQ_HIGH_HZ, EQ_LOW_HZ, EQ_MID_Q, MIX_PARTS, type Mix, type MixPart } from '../project/mix';
 
 /** Reverb tail length in seconds (the render keeps at least this much tail after each chunk). */
 export const REVERB_SECONDS = 1.6;
@@ -46,6 +46,7 @@ function impulse(ctx: BaseAudioContext): AudioBuffer {
 interface Strip {
   input: GainNode;
   hp: BiquadFilterNode;
+  eq: [BiquadFilterNode, BiquadFilterNode, BiquadFilterNode];
   pan: StereoPannerNode;
   duck: GainNode;
   send: GainNode;
@@ -85,12 +86,13 @@ export class Mixer {
       hp.type = 'highpass';
       // Web Audio's high/low-pass Q is in dB: -3.01 dB is a Butterworth curve, flat with no bump at the cutoff.
       hp.Q.value = -3.01;
+      const eq = [ctx.createBiquadFilter(), ctx.createBiquadFilter(), ctx.createBiquadFilter()] as Strip['eq'];
       const pan = ctx.createStereoPanner();
       const duck = ctx.createGain();
       const send = ctx.createGain();
-      input.connect(hp).connect(pan).connect(duck).connect(out);
+      input.connect(hp).connect(eq[0]).connect(eq[1]).connect(eq[2]).connect(pan).connect(duck).connect(out);
       duck.connect(send).connect(revHp);
-      this.strips[id] = { input, hp, pan, duck, send };
+      this.strips[id] = { input, hp, eq, pan, duck, send };
     }
     this.apply(mix);
   }
@@ -113,9 +115,28 @@ export class Mixer {
         s.hp.type = 'lowpass';
         s.hp.frequency.value = this.nyquist;
       }
+      this.band(s.eq[0], 'lowshelf', EQ_LOW_HZ, c.eqLow);
+      this.band(s.eq[1], 'peaking', c.eqMidFreq, c.eqMid);
+      this.band(s.eq[2], 'highshelf', EQ_HIGH_HZ, c.eqHigh);
       s.pan.pan.value = c.pan;
       s.send.gain.value = c.reverb;
     }
+  }
+
+  /** One EQ band. At 0 dB it becomes the exact pass-through (low-pass at Nyquist), like the low cut's "Off". */
+  private band(f: BiquadFilterNode, type: 'lowshelf' | 'peaking' | 'highshelf', freq: number, gainDb: number) {
+    if (gainDb === 0) {
+      f.type = 'lowpass';
+      f.frequency.value = this.nyquist;
+      f.Q.value = -3.01;
+      f.gain.value = 0;
+      return;
+    }
+    f.type = type;
+    f.frequency.value = freq;
+    f.gain.value = gainDb;
+    // Shelves ignore Q; the bell uses it for its width.
+    f.Q.value = EQ_MID_Q;
   }
 
   /** The sidechain gain the last dip leaves at `time`. */

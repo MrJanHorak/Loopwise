@@ -10,6 +10,7 @@ function Tip({ f }: { f: Finding }) {
   const setSectionHighlight = useStore((s) => s.setSectionHighlight);
   const setMixHighlight = useStore((s) => s.setMixHighlight);
   const setSoundHighlight = useStore((s) => s.setSoundHighlight);
+  const setEqHighlight = useStore((s) => s.setEqHighlight);
   return (
     <li className={`tip sev-${f.severity}`}>
       <div className="tip-head">
@@ -32,6 +33,7 @@ function Tip({ f }: { f: Finding }) {
             setSectionHighlight(f.sections ?? null);
             setMixHighlight(f.mix ?? null);
             setSoundHighlight(f.sound ?? null);
+            setEqHighlight(f.eq ?? null);
             if (f.sound) document.querySelector('.sound-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             if (f.mix) document.querySelector('.mixer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             if (f.finish && !f.mix && !f.sound) document.querySelector('.finish-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });

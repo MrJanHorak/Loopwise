@@ -89,9 +89,12 @@ interface State {
   /** A reference track the learner loaded, measured. The audio itself stays in the Finish panel. Not saved. */
   reference: { name: string; report: MixMeasurement } | null;
   setReference: (r: { name: string; report: MixMeasurement } | null) => void;
+  /** A channel whose EQ the coach opens ("Show me" on an EQ tip). A new object each time, so pressing twice reopens it. */
+  eqHighlight: { part: PartId } | null;
   /** Mixer channels the coach points at. */
   mixHighlight: PartId[] | null;
   setMixHighlight: (parts: PartId[] | null) => void;
+  setEqHighlight: (part: PartId | null) => void;
   setChannel: (part: PartId, patch: Partial<ChannelMix>) => void;
   resetMix: () => void;
   /** Folder the learner keeps exported WAVs in, for the Rekordbox XML. A setting, not part of the project. */
@@ -120,6 +123,7 @@ export const useStore = create<State>()(
       sectionHighlight: null,
       trackFolder: '',
       mixHighlight: null,
+      eqHighlight: null,
       soundHighlight: null,
       finish: null,
       reference: null,
@@ -228,6 +232,7 @@ export const useStore = create<State>()(
       setHighlight: (highlight) => set({ highlight }),
       setSectionHighlight: (sectionHighlight) => set({ sectionHighlight }),
       setMixHighlight: (mixHighlight) => set({ mixHighlight }),
+      setEqHighlight: (part) => set({ eqHighlight: part ? { part } : null }),
       setSoundHighlight: (soundHighlight) => set({ soundHighlight }),
       setSound: (inst, patch) =>
         set((s) => ({

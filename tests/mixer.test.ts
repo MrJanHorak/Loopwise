@@ -19,7 +19,11 @@ describe('mix data', () => {
     expect(isFlatMix(newProject().mix)).toBe(true);
     expect(normalizeProject({}).mix).toEqual(flatMix());
     const m = normalizeMix({ bass: { level: 99, pan: -5, lowCut: 'x', reverb: 0.5, duck: 2 }, kick: { duck: 1 } });
-    expect(m.bass).toEqual({ level: 6, pan: -1, lowCut: 0, reverb: 0.5, duck: 1 });
+    // Projects saved before the EQ existed get a flat EQ.
+    expect(m.bass).toEqual({ level: 6, pan: -1, lowCut: 0, reverb: 0.5, duck: 1, eqLow: 0, eqMid: 0, eqMidFreq: 1000, eqHigh: 0 });
+    const eq = normalizeMix({ keys: { eqLow: 40, eqMid: -99, eqMidFreq: 20, eqHigh: 'x' } }).keys;
+    expect(eq).toMatchObject({ eqLow: 6, eqMid: -12, eqMidFreq: 150, eqHigh: 0 });
+    expect(isFlatMix(normalizeMix({ keys: { eqMid: -3 } }))).toBe(false);
     expect(m.kick.duck).toBe(0); // the kick triggers the sidechain, it can't duck itself
   });
 

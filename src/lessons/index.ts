@@ -1,6 +1,6 @@
 import { analyze } from '../coach/analyze';
 import { emptyPattern, hitSteps, newProject, patternFrom, type PartId, type Project, type TrackId } from '../project/schema';
-import { getStyle, HOUSE, RNB } from '../styles';
+import { AMAPIANO, getStyle, HOUSE, RNB, UK_GARAGE } from '../styles';
 import { chordGroups, diatonicChord, soundingPitchClasses } from '../music/chords';
 import { hasKick, isDrop, isDrumsOnly, totalBars, type Section } from '../engine/arrangement';
 import { flatMix } from '../project/mix';
@@ -762,7 +762,309 @@ export const FINISH_LESSON_8: Lesson = {
   outro: 'You measured, balanced, mastered and referenced a track: the finishing loop every producer goes round before a release. Export the DJ tool now: it is club loud, true-peak safe and ready to play.',
 };
 
-export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4, ARRANGE_LESSON_5, SOUND_LESSON_6, MIX_LESSON_7, EQ_LESSON_7, FINISH_LESSON_8];
+const NOT_ON_KICK = (p: Project) => {
+  const kicks = new Set(hitSteps(p.pattern.kick));
+  return hitSteps(p.pattern.bass).every((s) => !kicks.has(s));
+};
+const inRange = (lo: number, hi: number) => (v: number) => v >= lo && v <= hi;
+
+export const TECHNO_LESSON_1: Lesson = {
+  id: 'techno-1-rolling',
+  level: 1,
+  skill: 'Beat',
+  title: 'Techno: the rolling drive',
+  styleId: 'techno',
+  summary: 'A relentless kick, an off-beat hat and a bassline that never stops moving. Then shape the kick so it punches.',
+  start: () => newProject({ title: 'My first techno loop', bpm: 118, styleId: 'techno', key: { tonic: 7, mode: 'minor' } }),
+  steps: [
+    {
+      title: 'The kick never stops',
+      instruction: 'Put a kick on steps 1, 5, 9 and 13.',
+      why: 'Techno is built around the kick. It plays on every beat, all the way through the main sections, and it is usually the loudest thing in the track.',
+      hint: 'Kick row, the highlighted cells.',
+      highlight: [{ track: 'kick', steps: [0, 4, 8, 12] }],
+      check: (p) => has(p, 'kick', [0, 4, 8, 12]),
+    },
+    {
+      title: 'Faster than house',
+      instruction: 'Set the tempo between 125 and 140 BPM. 130 is a good start.',
+      why: 'A few BPM more than house changes the feel from bouncy to driving. Techno DJs blend for minutes at a time, so staying in the range matters.',
+      hint: 'Use the BPM box at the top.',
+      check: (p) => inRange(125, 140)(p.bpm),
+    },
+    {
+      title: 'The "tss" between kicks',
+      instruction: 'Put open hats on the off-beats: steps 3, 7, 11 and 15.',
+      why: 'An open hat halfway between every kick pulls against it. That push and pull is what makes a four-on-the-floor kick drive instead of march.',
+      hint: 'Open hat row, the highlighted cells.',
+      highlight: [{ track: 'openHat', steps: OFFBEATS }],
+      check: (p) => OFFBEATS.every((s) => p.pattern.openHat[s] > 0),
+    },
+    {
+      title: 'A rolling bassline',
+      instruction: 'Add Sub bass notes right after each kick: on the off-beat and the 16th after it (steps 3–4, 7–8, 11–12, 15–16). Use at least 6, none on a kick.',
+      why: 'The bass fills every gap the kick leaves, so the low end keeps rolling. Starting on the off-beat gives the kick a moment to itself, so the two never blur into mud.',
+      hint: 'Two notes after every kick. Leave steps 1, 5, 9 and 13 empty on the bass row.',
+      highlight: [{ track: 'bass', steps: [2, 3, 6, 7, 10, 11, 14, 15] }],
+      check: (p) => hitSteps(p.pattern.bass).length >= 6 && NOT_ON_KICK(p),
+    },
+    {
+      title: 'Hypnotic shimmer',
+      instruction: 'Add at least 6 closed hats on the 16ths around the open hats, and make at least 4 of them quiet.',
+      why: 'Quiet 16th hats add a constant shimmer under the groove. Techno hypnotises with small, repeated details like this rather than big changes.',
+      hint: 'Right-click (or Shift-click) a step to make it quieter. Leave the off-beats to the open hat.',
+      highlight: [{ track: 'closedHat', steps: [0, 1, 4, 5, 8, 9, 12, 13] }],
+      check: (p) => velocities(p, 'closedHat').length >= 6 && velocities(p, 'closedHat').filter((v) => v < 1).length >= 4,
+    },
+    {
+      title: 'A kick that punches',
+      instruction: 'In Sound design, open the Kick tab and press "Punchy techno", or set Punch to 220 Hz or more and Decay to 0.35 s or less.',
+      why: 'A higher starting pitch gives the kick a hard attack, and a short decay leaves room for the rolling bass. Techno kicks hit hard and get out of the way.',
+      hint: 'Sound design is just above the Mixer. Press Play while you turn the knobs.',
+      check: (p) => p.sound.kick.punch >= 220 && p.sound.kick.decay <= 0.35,
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Get your Coach score to 85 or more.',
+      why: 'The coach knows what techno expects: the off-beat hat, a bass that dodges the kick, the tempo range. Clearing its tips means a DJ can play your loop next to real techno.',
+      hint: 'A clap on steps 5 and 13 is common in techno too.',
+      check: (p) => score(p) >= 85,
+    },
+  ],
+  outro: 'That is techno: a kick that never stops, a hat that pushes against it and a bass that keeps rolling. Next, try changing one sound slowly over 32 bars instead of adding notes.',
+};
+
+const EIGHTHS = [0, 2, 4, 6, 8, 10, 12, 14];
+
+export const UKG_LESSON_2: Lesson = {
+  id: 'ukg-2-two-step',
+  level: 2,
+  skill: 'Groove',
+  title: 'UK garage: the 2-step shuffle',
+  styleId: 'ukg',
+  summary: 'Turn a straight four-on-the-floor beat into a skipping 2-step garage groove, with swung hats and a bass that bounces between the kicks.',
+  start: () =>
+    newProject({
+      title: 'My first 2-step',
+      bpm: 132,
+      styleId: 'ukg',
+      key: { ...UK_GARAGE.defaultKey },
+      // The chord stabs are already in: this lesson is about the drums.
+      notes: UK_GARAGE.exampleNotes?.() ?? [],
+      pattern: patternFrom({ kick: [0, 4, 8, 12], clap: [4, 12] }),
+    }),
+  steps: [
+    {
+      title: 'Skip beats 2 and 4',
+      instruction: 'This is a house beat. Remove the kicks on steps 5 and 13 and keep the one on step 1.',
+      why: 'In 2-step the kick skips the beats where the clap lands. With fewer kicks, the groove stops marching and starts to skip.',
+      hint: 'Click a lit cell to clear it.',
+      highlight: [{ track: 'kick', steps: [4, 12] }],
+      check: (p) => p.pattern.kick[0] > 0 && !p.pattern.kick[4] && !p.pattern.kick[12],
+    },
+    {
+      title: 'The late kick',
+      instruction: 'Add a kick on step 11, just after beat 3.',
+      why: 'A kick that lands a 16th late is the "2-step" signature. It trips the groove forward, and the dancefloor feels it in the hips.',
+      hint: 'Kick row, step 11. You can keep or remove the one on step 9.',
+      highlight: [{ track: 'kick', steps: [10] }],
+      check: (p) => p.pattern.kick[10] > 0,
+    },
+    {
+      title: 'Hats on the 8ths',
+      instruction: 'Put closed hats on every 8th note (steps 1, 3, 5, 7, 9, 11, 13 and 15), and make the ones on the beat (1, 5, 9, 13) quieter.',
+      why: 'Loud off-beats and soft on-beats make the hats lean forward. That is half of the garage shuffle; swing is the other half.',
+      hint: 'Right-click (or Shift-click) a hat to make it quieter.',
+      highlight: [{ track: 'closedHat', steps: EIGHTHS }],
+      check: (p) => EIGHTHS.every((s) => p.pattern.closedHat[s] > 0) && [0, 4, 8, 12].every((s) => p.pattern.closedHat[s] < p.pattern.closedHat[s + 2]),
+    },
+    {
+      title: 'Swing it',
+      instruction: 'Set Swing between 20% and 50%. Listen to the hats start to shuffle.',
+      why: 'Swing delays every second 16th note. Garage swings hard: it is what makes it sound like garage and not house at the same tempo.',
+      hint: 'The Swing slider is next to the BPM box. Try around 35%.',
+      check: (p) => inRange(0.2, 0.5)(p.swing),
+    },
+    {
+      title: 'A bass that bounces',
+      instruction: 'Add at least 3 Sub bass notes in the gaps between the kicks. Steps 3, 8 and 14 work well.',
+      why: 'With only two kicks per bar, the bass has room to bounce around them. Keeping it off the kick steps keeps both punchy.',
+      hint: 'Any step without a kick. Listen for a bassline that answers the kick.',
+      highlight: [{ track: 'bass', steps: [2, 7, 13] }],
+      check: (p) => hitSteps(p.pattern.bass).length >= 3 && NOT_ON_KICK(p),
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Get your Coach score to 85 or more.',
+      why: 'The coach checks the 2-step kick, the swing range and the backbeat for garage. A score of 85 means the groove is right for the style.',
+      hint: 'Fix the top tip first. An open hat on step 16 is a classic garage touch.',
+      check: (p) => score(p) >= 85,
+    },
+  ],
+  outro: 'You turned a straight beat into a 2-step: fewer kicks, a late one on 11, leaning hats and swing. The same tricks power speed garage, grime and bassline.',
+};
+
+export const DNB_LESSON_2: Lesson = {
+  id: 'dnb-2-breakbeat',
+  level: 2,
+  skill: 'Groove',
+  title: 'Drum & bass: fast breaks, slow sub',
+  styleId: 'dnb',
+  summary: 'Build a two-step breakbeat at 174 BPM, add ghost snares that make it roll, and put a sub bass under the kick.',
+  start: () => newProject({ title: 'My first DnB loop', bpm: 140, styleId: 'dnb', key: { tonic: 9, mode: 'minor' } }),
+  steps: [
+    {
+      title: 'Speed up',
+      instruction: 'Set the tempo between 170 and 176 BPM. 174 is the standard.',
+      why: 'Drum & bass lives at around 174 BPM. The drums race, but the bass and chords move at half that speed, which is why DnB feels fast and calm at once.',
+      hint: 'Use the BPM box at the top.',
+      check: (p) => inRange(170, 176)(p.bpm),
+    },
+    {
+      title: 'Snare on 2 and 4',
+      instruction: 'Put a loud snare on steps 5 and 13.',
+      why: 'The snare on beats 2 and 4 is the backbone. At 174 BPM it is what the crowd nods to.',
+      hint: 'Snare row, the highlighted cells.',
+      highlight: [{ track: 'snare', steps: [4, 12] }],
+      check: (p) => p.pattern.snare[4] > 0 && p.pattern.snare[12] > 0,
+    },
+    {
+      title: 'The two-step kick',
+      instruction: 'Put kicks on steps 1 and 11, and keep them off the snares.',
+      why: 'One kick on the 1 and one just before beat 4 is the classic DnB "two-step". The kick never lands with the snare, so each hit has its own moment.',
+      hint: 'Kick row, steps 1 and 11.',
+      highlight: [{ track: 'kick', steps: [0, 10] }],
+      check: (p) => p.pattern.kick[0] > 0 && p.pattern.kick[10] > 0 && !p.pattern.kick[4] && !p.pattern.kick[12],
+    },
+    {
+      title: 'Ghost notes',
+      instruction: 'Add at least 2 quiet snares between the main ones. Steps 8 and 16 are good places.',
+      why: 'Ghost notes are soft hits a drummer barely touches. They fill the gaps and make a break roll instead of tick, which is what the old breakbeat samples were full of.',
+      hint: 'Add a snare, then right-click it twice to make it soft.',
+      highlight: [{ track: 'snare', steps: [7, 15] }],
+      check: (p) => hitSteps(p.pattern.snare).filter((s) => s !== 4 && s !== 12 && p.pattern.snare[s] < 0.7).length >= 2,
+    },
+    {
+      title: 'Racing hats',
+      instruction: 'Put closed hats on at least 8 steps, with some quieter than others.',
+      why: 'Hats on the 8ths move at the full 174 BPM and carry the energy. Mixed volumes stop them sounding like a ticking clock.',
+      hint: 'Every second step, then right-click a few.',
+      highlight: [{ track: 'closedHat', steps: EIGHTHS }],
+      check: (p) => velocities(p, 'closedHat').length >= 8 && new Set(velocities(p, 'closedHat')).size > 1,
+    },
+    {
+      title: 'The sub under the kick',
+      instruction: 'Add Sub bass notes on the same steps as your kicks (1 and 11).',
+      why: 'In DnB the sub lands with the kick and rings underneath the drums. It moves slowly, so the fast break sits on a calm, heavy floor.',
+      hint: 'Copy your kick pattern onto the Sub bass row.',
+      highlight: [{ track: 'bass', steps: [0, 10] }],
+      check: (p) => p.pattern.bass[0] > 0 && p.pattern.bass[10] > 0,
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Get your Coach score to 85 or more.',
+      why: 'The coach checks the tempo, the backbeat and that kick and snare do not collide. 85 or more means the break is ready to roll.',
+      hint: 'Open the Coach panel and fix the top tip first.',
+      check: (p) => score(p) >= 85,
+    },
+  ],
+  outro: 'That is the drum & bass engine: a two-step break at 174 with ghost notes, over a sub that barely moves. Liquid, jump-up and neuro all start here.',
+};
+
+export const AMAPIANO_LESSON_2: Lesson = {
+  id: 'amapiano-2-log-drum',
+  level: 2,
+  skill: 'Groove',
+  title: 'Amapiano: shakers and the log drum',
+  styleId: 'amapiano',
+  summary: 'Build the laid-back amapiano groove: busy shakers, a soft kick and the woody, bouncing log drum bass.',
+  start: () =>
+    newProject({
+      title: 'My first amapiano groove',
+      bpm: 124,
+      styleId: 'amapiano',
+      key: { ...AMAPIANO.defaultKey },
+      // The jazzy chords are already in: this lesson is about the groove.
+      notes: AMAPIANO.exampleNotes?.() ?? [],
+    }),
+  steps: [
+    {
+      title: 'Slow it down',
+      instruction: 'Set the tempo between 108 and 118 BPM. 113 is typical.',
+      why: 'Amapiano is slower than house. The relaxed tempo leaves room for long chords and a bass that bounces instead of drives.',
+      hint: 'Use the BPM box at the top.',
+      check: (p) => inRange(108, 118)(p.bpm),
+    },
+    {
+      title: 'Shakers everywhere',
+      instruction: 'Fill the Closed hat row: at least 14 of the 16 steps.',
+      why: 'A constant 16th-note shaker runs under every amapiano track. It keeps the groove moving while everything else stays relaxed.',
+      hint: 'Fill the whole row, then take out one or two.',
+      highlight: [{ track: 'closedHat', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] }],
+      check: (p) => hitSteps(p.pattern.closedHat).length >= 14,
+    },
+    {
+      title: 'Accent the shaker',
+      instruction: 'Keep the off-beats (steps 3, 7, 11 and 15) loud and make at least 6 of the other shakers quieter.',
+      why: 'A shaker played by hand is loud on some hits and soft on others. Accents on the off-beats give it that rocking, hand-played feel.',
+      hint: 'Right-click (or Shift-click) a step to make it quieter.',
+      highlight: [{ track: 'closedHat', steps: OFFBEATS }],
+      check: (p) => OFFBEATS.every((s) => p.pattern.closedHat[s] === 1) && velocities(p, 'closedHat').filter((v) => v < 1).length >= 6,
+    },
+    {
+      title: 'A soft kick and clap',
+      instruction: 'Put kicks on steps 1 and 9 and claps on steps 5 and 13. Make the kicks a little quieter.',
+      why: 'Amapiano kicks are soft compared with house: the log drum carries the low end, so the kick just marks the beat.',
+      hint: 'Right-click each kick once to make it medium.',
+      highlight: [
+        { track: 'kick', steps: [0, 8] },
+        { track: 'clap', steps: [4, 12] },
+      ],
+      check: (p) =>
+        p.pattern.kick[0] > 0 && p.pattern.kick[8] > 0 && p.pattern.kick[0] < 1 && p.pattern.kick[8] < 1 && (p.pattern.clap[4] > 0 || p.pattern.snare[4] > 0) && (p.pattern.clap[12] > 0 || p.pattern.snare[12] > 0),
+    },
+    {
+      title: 'Find the log drum',
+      instruction: 'In Sound design, open the Bass tab and press "Log drum".',
+      why: 'The log drum is a short, woody, pitched bass: the sound of amapiano. It started as a sound in FL Studio and became the heart of a whole genre.',
+      hint: 'Sound design is just above the Mixer. Press "Hear it" to try the sound on its own.',
+      check: (p) => p.sound.bass.wave === 'square' && p.sound.bass.cutoff <= 1000,
+    },
+    {
+      title: 'Make it bounce',
+      instruction: 'Add at least 4 log drum (Sub bass) notes, with at least 3 of them between the beats. Steps 3, 6, 8, 12 and 15 work well.',
+      why: 'The log drum dodges the beat: it lands just before and after the kick, like a bass player answering the drummer. That syncopation is what makes amapiano bounce.',
+      hint: 'Avoid steps 1, 5, 9 and 13 for most notes.',
+      highlight: [{ track: 'bass', steps: [2, 5, 7, 11, 14] }],
+      check: (p) => hitSteps(p.pattern.bass).length >= 4 && hitSteps(p.pattern.bass).filter((s) => s % 4 !== 0).length >= 3,
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Add a little swing (5–25%) and get your Coach score to 85 or more.',
+      why: 'A touch of swing loosens the shakers, the way a real percussionist plays. The coach checks the swing range and the syncopated log drum for amapiano.',
+      hint: 'The Swing slider is next to the BPM box. Try around 15%.',
+      check: (p) => inRange(0.05, 0.25)(p.swing) && score(p) >= 85,
+    },
+  ],
+  outro: 'You built an amapiano groove: rolling shakers, a soft kick and a log drum that bounces off the beat. Try moving one log drum note and listen to how much the groove changes.',
+};
+
+export const LESSONS: Lesson[] = [
+  HOUSE_LESSON_1,
+  TRAP_LESSON_1,
+  TECHNO_LESSON_1,
+  BOOMBAP_LESSON_2,
+  UKG_LESSON_2,
+  DNB_LESSON_2,
+  AMAPIANO_LESSON_2,
+  RNB_LESSON_3,
+  HOOK_LESSON_4,
+  ARRANGE_LESSON_5,
+  SOUND_LESSON_6,
+  MIX_LESSON_7,
+  EQ_LESSON_7,
+  FINISH_LESSON_8,
+];
 
 /** Levels on the skill tree that have no lesson yet, shown as "coming soon" in the lesson list. */
 export const COMING_SOON: { level: number; skill: string; title: string; summary: string }[] = [

@@ -4,7 +4,7 @@
 
 Loopwise is a browser studio for people learning to make tracks that DJs can mix: house, hip-hop, R&B, techno, garage, drum & bass, amapiano and Afrobeats. It teaches each style hands-on, coaches you on *your* project (down to the exact step), and exports files that drop straight into Rekordbox, Serato, Traktor or Mixxx with BPM and key already tagged.
 
-## What works today (v0.13)
+## What works today (v0.14)
 
 - **Nine Style Guides:** House, Techno, UK garage, Drum & bass, Amapiano, Afrobeats, Boom bap, Trap and R&B. Each covers tempo, drums, swing, bass and chords with the *why* behind every choice, plus an example loop and listening homework; some bring a signature sound (a punchy techno kick, a log-drum bass). The coach judges your beat against the current style, including its signature groove: off-beat hats in techno, the 2-step kick in garage, kick and snare taking turns in drum & bass, a syncopated log drum in amapiano, the 3-3-2 bounce in Afrobeats. [More about the styles](docs/styles.md).
 - **Fifteen lessons, Levels 1 to 8,** at least one for every style. Each step says what to do and why, highlights the cells to click, and ticks off by itself as you work. [All lessons, step by step](docs/lessons.md).
@@ -12,6 +12,14 @@ Loopwise is a browser studio for people learning to make tracks that DJs can mix
   - **Harmony and melody (Levels 3–4):** R&B chords with 7ths and 9ths, then a hook people remember.
   - **Arrangement and sound (Levels 5–6):** turn a loop into a 3-minute DJ tool, then shape your own sounds.
   - **Mixing and finishing (Levels 7–8):** fix a muddy mix, carve space with EQ, then master to club loudness and match a reference.
+- **Ear training.** Short A/B listening quizzes that train the hearing behind every lesson:
+  - Which is louder?
+  - Which one has sidechain?
+  - Which one swings?
+  - Which one has more reverb?
+  - Where is the EQ boost?
+
+  Two right answers in a row make the next question more subtle, and a miss makes it easier. Levels are matched, so you judge the effect and not the volume. Your levels and a day streak are saved. Use the style's loop or your own project. [How it works](docs/ear-training.md).
 - **Piano roll with a chord palette.** A 1-, 2- or 4-bar chord loop over the one-bar drums.
   - The palette lists every chord in your key as triads, 7ths or 9ths, with Roman numerals and proper names (Fm7, Dbmaj7…), so any chord you pick fits.
   - Click a column to place a chord, or switch to single notes. Out-of-key notes turn red.
@@ -51,12 +59,13 @@ npm run build    # type-check + production build
 
 - [Styles](docs/styles.md): the nine Style Guides, what the coach expects from each, and how to add a style.
 - [Lessons](docs/lessons.md): every lesson step by step, how lesson checks work, and how to add a lesson.
+- [Ear training](docs/ear-training.md): the listening quizzes, levels and level matching, and how to add a quiz.
 - [Coach](docs/coach.md): scoring, when each group of checks runs, and every rule.
 - [How it's built](docs/architecture.md): audio engine, mixer, mastering, exports, project data and the code layout.
 
 ## Roadmap
 
 1. **MVP (done):** everything in the first plan except MP3 export, which waits on a licence decision (the common encoders are LGPL).
-2. **Grow (in progress):** a Level 9 lesson on finishing in a DAW, a CC0 sample library and sampler, ear training.
+2. **Grow (in progress):** a Level 9 lesson on finishing in a DAW, a CC0 sample library and sampler.
 3. **Public launch:** accounts and cloud saves, sharing, a Claude-powered coach chat, community challenges.
 4. **Pro:** analysis of tracks made elsewhere, Serato/Engine cue tags, a desktop app, collaboration.

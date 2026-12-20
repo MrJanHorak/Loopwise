@@ -53,6 +53,7 @@ src/project/   project schema, mixer and sound data, zustand store
 src/music/     keys, Camelot wheel, scales, diatonic chords and chord naming, note dragging
 src/styles/    Style Guides: recipes, example loops, signature grooves and sounds
 src/lessons/   lessons and their step checks
+src/ear/       ear training quizzes, levels and progress
 src/coach/     rule-based coach, loudness, spectrum and finishing checks
 src/export/    WAV, ID3, MIDI, stems and ZIP, mastering, Rekordbox XML, DJ export naming
 src/ui/        React components

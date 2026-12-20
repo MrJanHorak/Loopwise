@@ -1,5 +1,18 @@
 import type { MusicalKey } from '../music/keys';
-import type { Note, Pattern } from '../project/schema';
+import type { Note, PartId, Pattern } from '../project/schema';
+import type { Instrument, Sound } from '../project/sound';
+
+/** A groove check that defines one style, e.g. the skipping kick of 2-step garage. */
+export interface Signature {
+  id: string;
+  severity: 1 | 2;
+  track: PartId;
+  /** Steps to highlight when the pattern breaks the rule, or null when it follows it. */
+  broken: (pattern: Pattern) => number[] | null;
+  title: string;
+  why: string;
+  fix: string;
+}
 
 /** A genre "recipe card": what defines the style, and the targets the coach checks against. */
 export interface StyleGuide {
@@ -40,7 +53,17 @@ export interface StyleGuide {
     extended: boolean;
     /** A progression to try, as Roman numerals. */
     progression: string;
+    /** One chord held all the way through is normal (techno). */
+    staticOk?: boolean;
   };
+  /** How many dB the air band (hats) may sit above the mids before the coach calls it bright. Default 0. */
+  airAllowance?: number;
+  /** Groove checks specific to this style. */
+  signatures?: Signature[];
+  /** Most steps a part may fill before the coach calls it busy (default 10). Techno basslines roll on 12. */
+  maxHits?: Partial<Record<'kick' | 'clap' | 'snare' | 'bass', number>>;
+  /** Sound settings the example uses, e.g. a log-drum bass for amapiano. */
+  exampleSound?: { [I in Instrument]?: Partial<Sound[I]> };
   /** Free listening homework. */
   listenFor: string[];
 }

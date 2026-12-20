@@ -2,6 +2,8 @@ import type { Project } from '../project/schema';
 import type { MixMeasurement } from './spectrum';
 import { BANDS } from './spectrum';
 import type { Finding, Strength } from './analyze';
+import type { StyleGuide } from '../styles';
+import { SQUASH_DB } from '../export/master';
 
 /**
  * Coach checks that need the rendered audio: tonal balance, loudness and how hard the limiter works.
@@ -31,7 +33,7 @@ const FIX_MEASURE = ' Then press Measure again.';
  * they catch a clear problem and stay quiet on the style examples. They are a rough guide; a reference
  * track in the same style is the real target.
  */
-export function finishFindings(r: FinishReport, p: Project, already: Finding[]): Finding[] {
+export function finishFindings(r: FinishReport, p: Project, already: Finding[], style?: StyleGuide): Finding[] {
   if (!Number.isFinite(r.lufs)) return [];
   const out: Finding[] = [];
   const has = (id: string) => already.some((f) => f.id === id);
@@ -42,13 +44,15 @@ export function finishFindings(r: FinishReport, p: Project, already: Finding[]):
   const air = band(r, 'air');
   const music = sounding(p, 'keys') || sounding(p, 'lead');
 
+  // Sub and bass together: the bass root moves between about 41 and 82 Hz with the key, across the 60 Hz line.
+  const lowEnd = 10 * Math.log10(Math.pow(10, sub / 10) + Math.pow(10, low / 10));
   // Without a bassline a beat is thin by design; the groove rules already suggest adding one.
-  if (sub < -10 && sounding(p, 'bass')) {
+  if (lowEnd < -3 && sounding(p, 'bass')) {
     out.push({
       id: 'finishThin',
       severity: 2,
-      title: `Thin low end: only ${pct(sub)} of the energy is sub`,
-      why: 'On a club system the sub (below 60 Hz) is what people feel in their chest. In dance and hip-hop it usually carries the biggest share of the energy. Without it the track sounds small next to the record before it.',
+      title: `Thin low end: only ${pct(lowEnd)} of the energy is below 250 Hz`,
+      why: 'On a club system the kick and bass are what people feel in their chest. In dance and hip-hop they usually carry more than half of all the energy. Without that the track sounds small next to the record before it.',
       fix: 'Raise the kick and bass faders, or lower everything else. Check the bass has no low cut and its notes are not too high.' + FIX_MEASURE,
       mix: ['kick', 'bass'],
       finish: true,
@@ -65,7 +69,8 @@ export function finishFindings(r: FinishReport, p: Project, already: Finding[]):
       finish: true,
     });
   }
-  if (music && air > mid) {
+  // Hat-heavy styles (techno, drum & bass) sit brighter than the others by design.
+  if (music && air > mid + (style?.airAllowance ?? 0)) {
     out.push({
       id: 'finishBright',
       severity: 1,
@@ -77,7 +82,7 @@ export function finishFindings(r: FinishReport, p: Project, already: Finding[]):
       finish: true,
     });
   }
-  if (r.masterTarget !== null && (!r.targetReached || r.maxReductionDb > 6)) {
+  if (r.masterTarget !== null && (!r.targetReached || r.maxReductionDb > SQUASH_DB)) {
     out.push({
       id: 'finishSquashed',
       severity: 2,
@@ -85,7 +90,7 @@ export function finishFindings(r: FinishReport, p: Project, already: Finding[]):
         ? `The limiter is working hard (${r.maxReductionDb.toFixed(1)} dB)`
         : `Too peaky to reach ${r.masterTarget} LUFS without crushing it`,
       why: r.targetReached
-        ? 'Past about 6 dB of limiting, kicks and snares lose their snap: the track gets louder but less punchy. DJs can always turn a track up; nobody can undo squashing.'
+        ? `Past about ${SQUASH_DB} dB of limiting, kicks and snares lose their snap: the track gets louder but less punchy. DJs can always turn a track up; nobody can undo squashing.`
         : `Mastering stopped at ${r.lufs.toFixed(1)} LUFS, because going further needed more than 9 dB of limiting. Short, loud hits with a lot of space between them have peaks far above their average level.`,
       fix: r.targetReached
         ? 'Pick a lower Mastering target, or turn down the loudest hits (kick, clap, snare) so their peaks sit closer to the rest.' + FIX_MEASURE

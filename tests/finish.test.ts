@@ -28,8 +28,9 @@ describe('finishing checks', () => {
     expect(ids(report({ bands: [-4.3, -5.2, -5.1, -20, -25.1, -23.9] }))).toEqual(['finishMud']);
     // Hats +6 dB:
     expect(ids(report({ bands: [-2.3, -6.2, -8.6, -19.6, -24.2, -18.2] }))).toEqual(['finishBright']);
-    // Club target: 7.3 dB of limiting.
-    expect(ids(report({ masterTarget: -9, lufs: -9.2, maxReductionDb: 7.3 }))).toEqual(['finishSquashed']);
+    // Club target on the finished house mix: 8.3 dB of limiting. Trap at -11 needs 7.3, which is fine.
+    expect(ids(report({ masterTarget: -9, lufs: -9.2, maxReductionDb: 8.3 }))).toEqual(['finishSquashed']);
+    expect(ids(report({ maxReductionDb: 7.3 }))).toEqual([]);
     // Mastering off:
     expect(ids(report({ masterTarget: null, lufs: -13.7, maxReductionDb: 0 }))).toEqual(['finishQuiet']);
   });
@@ -85,7 +86,7 @@ describe('finishing lesson', () => {
   it('does not count squashed loudness', () => {
     const p = { ...FINISH_LESSON_8.start(), masterTarget: -9 };
     const c = (r: FinishReport): LessonContext => ({ finish: r, fresh: true, reference: true });
-    expect(progress(FINISH_LESSON_8, p, c(report({ masterTarget: -9, lufs: -9.2, maxReductionDb: 7.3 })))).toBe(4);
+    expect(progress(FINISH_LESSON_8, p, c(report({ masterTarget: -9, lufs: -9.2, maxReductionDb: 8.3 })))).toBe(4);
   });
 
   it('completes the level list: every level 1-8 has a lesson', () => {

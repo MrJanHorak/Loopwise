@@ -24,6 +24,13 @@ import {
 } from './schema';
 
 /** Straight for styles that allow it, otherwise the middle of the style's swing range. */
+/** Default sound with a style's changes laid over each instrument. */
+function mergeSound(patch: NonNullable<ReturnType<typeof getStyle>['exampleSound']>): Sound {
+  const base = cloneSound() as unknown as Record<string, Record<string, unknown>>;
+  for (const [inst, values] of Object.entries(patch)) base[inst] = { ...base[inst], ...values };
+  return base as unknown as Sound;
+}
+
 export function defaultSwing(range: { min: number; max: number }): number {
   return range.min === 0 ? 0 : Math.round(((range.min + range.max) / 2) * 100) / 100;
 }
@@ -204,6 +211,8 @@ export const useStore = create<State>()(
               swing: defaultSwing(style.swing),
               key: style.defaultKey,
               title: `${style.name} example`,
+              // Styles with a signature sound (a log drum, a techno kick) bring it along; others keep yours.
+              ...(style.exampleSound ? { sound: normalizeSound(mergeSound(style.exampleSound)) } : {}),
             }),
             highlight: null,
           };

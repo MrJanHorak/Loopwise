@@ -8,8 +8,9 @@ import { bassLength } from '../src/engine/schedule';
 describe('style guides', () => {
   const available = STYLES.filter((s) => s.available);
 
-  it('has house, boom bap, trap and R&B ready', () => {
-    expect(available.map((s) => s.id)).toEqual(['house', 'boombap', 'trap', 'rnb']);
+  it('has eight styles ready and Afrobeats coming', () => {
+    expect(available.map((s) => s.id)).toEqual(['house', 'boombap', 'trap', 'rnb', 'techno', 'ukg', 'dnb', 'amapiano']);
+    expect(STYLES.filter((s) => !s.available).map((s) => s.id)).toEqual(['afrobeats']);
   });
 
   it.each(available.map((s) => [s.name, s] as const))('%s example loop scores 100 against its own recipe', (_, style) => {

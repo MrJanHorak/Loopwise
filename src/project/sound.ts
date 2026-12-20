@@ -106,6 +106,7 @@ export const PRESETS: Record<Instrument, { name: string; values: Partial<Sound[I
     { name: 'Pure sub', values: { wave: 'sine', harmonics: 0, cutoff: 200 } },
     { name: 'Warm 808', values: { wave: 'triangle', harmonics: 0.25, cutoff: 500 } },
     { name: 'Growl', values: { wave: 'sawtooth', harmonics: 0.1, cutoff: 900 } },
+    { name: 'Log drum', values: { wave: 'square', harmonics: 0.35, cutoff: 650 } },
   ],
   keys: [
     { name: 'Default', values: DEFAULT_SOUND.keys },

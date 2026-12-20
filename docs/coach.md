@@ -68,6 +68,7 @@ The id in brackets is what tests and lessons refer to.
 - **Sub only** (`soundSubOnly`): a pure sine bass with almost no harmonics, which disappears on phones and laptops.
 - **Fizzy bass** (`soundBassFizz`): a saw or square bass with its cutoff above 1.5 kHz.
 - **Slow lead** (`soundLeadSlow`): an attack longer than 40% of a typical melody note.
+- **Empty sampler** (`sampleEmpty`): hits on the Sample row with no sample loaded, so they are silent. It runs whether or not you have shaped a sound, and Show me opens Sound.
 
 ### Mix
 

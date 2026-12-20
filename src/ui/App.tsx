@@ -12,6 +12,7 @@ import { StyleCard } from './StyleCard';
 import { Transport } from './Transport';
 import { ArrangementEditor } from './ArrangementEditor';
 import { StageNav } from './StageNav';
+import { SamplerPanel } from './SamplerPanel';
 import { usePlayer } from './usePlayer';
 import { useStore } from '../project/store';
 import { useCoachReport } from './useCoach';
@@ -104,7 +105,13 @@ export function App() {
   const views: [ViewId, ReactNode][] = [
     ['beat', <BeatStage playStep={step} />],
     ['chords', <PianoRoll playStep={step} />],
-    ['sound', <SoundPanel />],
+    [
+      'sound',
+      <>
+        <SoundPanel />
+        <SamplerPanel />
+      </>,
+    ],
     ['arrange', <ArrangeStage />],
     ['mix', <MixerPanel />],
     [

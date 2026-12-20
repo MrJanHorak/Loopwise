@@ -3,6 +3,7 @@ import type { Note } from '../music/chords';
 import { flatMix, normalizeMix, type Mix } from './mix';
 import { cloneSound, normalizeSound, type Sound } from './sound';
 import { cloneArrangement, DJ_TOOL, normalizeArrangement, type Section } from '../engine/arrangement';
+import { defaultSampler, normalizeSampler, type Sampler } from './sampler';
 
 export type { Note } from '../music/chords';
 
@@ -13,10 +14,10 @@ export const STEPS_PER_BEAT = 4;
 export const BEATS_PER_BAR = 4;
 
 export type DrumVoice = 'kick' | 'snare' | 'clap' | 'closedHat' | 'openHat';
-export type TrackId = DrumVoice | 'bass';
+export type TrackId = DrumVoice | 'bass' | 'sample';
 /** Everything that can be muted or switched on per arrangement section: step tracks plus the piano-roll keys. */
 export type PartId = TrackId | 'keys' | 'lead';
-export const PART_IDS: PartId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys', 'lead'];
+export const PART_IDS: PartId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys', 'lead', 'sample'];
 /** Display names, the same everywhere a part is named (mixer, arrangement). */
 export const PART_LABELS: Record<PartId, string> = {
   kick: 'Kick',
@@ -27,6 +28,7 @@ export const PART_LABELS: Record<PartId, string> = {
   bass: 'Bass',
   keys: 'Chords',
   lead: 'Melody',
+  sample: 'Sample',
 };
 /** The two piano-roll parts: chords (keys) and melody (lead). */
 export type NotePart = 'keys' | 'lead';
@@ -34,13 +36,14 @@ export type NotePart = 'keys' | 'lead';
 /** How many bars the chord (keys) loop can be. Drums always loop every bar. */
 export const HARMONY_BAR_OPTIONS = [1, 2, 4] as const;
 
-export const TRACKS: { id: TrackId; label: string; kind: 'drum' | 'bass' }[] = [
+export const TRACKS: { id: TrackId; label: string; kind: 'drum' | 'bass' | 'sample' }[] = [
   { id: 'kick', label: 'Kick', kind: 'drum' },
   { id: 'clap', label: 'Clap', kind: 'drum' },
   { id: 'snare', label: 'Snare', kind: 'drum' },
   { id: 'closedHat', label: 'Closed hat', kind: 'drum' },
   { id: 'openHat', label: 'Open hat', kind: 'drum' },
   { id: 'bass', label: 'Sub bass', kind: 'bass' },
+  { id: 'sample', label: 'Sample', kind: 'sample' },
 ];
 
 export const TRACK_IDS: TrackId[] = TRACKS.map((t) => t.id);
@@ -73,6 +76,8 @@ export interface Project {
   mix: Mix;
   /** Sound design: the knobs of each instrument. */
   sound: Sound;
+  /** The sampler behind the Sample row. */
+  sampler: Sampler;
 }
 
 export const VELOCITY_LEVELS = [1, 0.7, 0.45] as const;
@@ -107,6 +112,7 @@ export function newProject(partial: Partial<Project> = {}): Project {
     arrangement: cloneArrangement(DJ_TOOL),
     mix: flatMix(),
     sound: cloneSound(),
+    sampler: defaultSampler(),
     ...partial,
   };
 }
@@ -166,6 +172,9 @@ export function normalizeProject(raw: unknown): Project {
   // Fields added after version 1 (notes, lead) default to empty.
   const notes = cleanNotes(r.notes);
   const lead = cleanNotes(r.lead);
+  // Projects saved before the sampler: let the Sample row play wherever the chords do, as a new project's sections would.
+  const arrangement = normalizeArrangement(r.arrangement);
+  if (r.sampler === undefined) for (const s of arrangement) if (s.tracks.includes('keys') && !s.tracks.includes('sample')) s.tracks.push('sample');
   return {
     ...base,
     title: typeof r.title === 'string' ? r.title : base.title,
@@ -184,9 +193,10 @@ export function normalizeProject(raw: unknown): Project {
     mutes,
     masterTarget:
       r.masterTarget === null ? null : Number.isFinite(Number(r.masterTarget)) && r.masterTarget !== undefined ? Math.min(-6, Math.max(-20, Number(r.masterTarget))) : base.masterTarget,
-    arrangement: normalizeArrangement(r.arrangement),
+    arrangement,
     mix: normalizeMix(r.mix),
     sound: normalizeSound(r.sound),
+    sampler: normalizeSampler(r.sampler),
   };
 }
 

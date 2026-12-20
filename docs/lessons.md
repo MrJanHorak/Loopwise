@@ -13,7 +13,7 @@ Nothing in the studio is locked behind a lesson. Lessons guide; they don't gate.
 - **Next up.** The Lessons page suggests the first lesson, in order, that is neither done nor known. A finished lesson offers it too, next to *Keep working on this*.
 - **All done.** Once every lesson is done or known, the page says so and offers to hide the guide. The coach score in the top bar shows and hides the guide (lesson step, coach and recipe) at any time, so the workspace can use the full width.
 
-## All sixteen lessons
+## All seventeen lessons
 
 | Level | Skill | Lesson | Style | Steps |
 |---|---|---|---|---|
@@ -29,6 +29,7 @@ Nothing in the studio is locked behind a lesson. Lessons guide; they don't gate.
 | 4 | Melody & hooks | Write a hook people remember | House | A two-bar motif · Start on a chord note · Repeat it with a twist · Coach check |
 | 5 | Arrangement | Turn a loop into a 3-minute DJ tool | House | An intro for the DJ · An outro too · Drop the kick: a break · Build the tension · Count the phrases |
 | 6 | Sound design | Shape your own sounds | House | Give the kick punch · Shorten the boom · Tune the kick to the key · Make the bass audible everywhere · Turn the melody into a pluck · Coach check |
+| 6 | Sound design | Chop your own sample | House | Resample your chords · Chop it · Play the chops · Flip it · Let the chops lead · Coach check |
 | 7 | Mixing | Fix a muddy mix | House | Low end in the middle · Keep the low end dry · Cut the mud · Let the kick push: sidechain · Balance the levels · Add space and width |
 | 7 | Mixing | Carve space with EQ | House | Take the boom out of the chords · Cut the mud · Let the melody through · Tame the hats · Give the kick its click · Coach check |
 | 8 | Finishing | Finish it and match a reference | House | Measure the track · Fill out the low end · Clear the mud · Tame the hats · Loud, but not squashed · Compare with a reference · Coach check |

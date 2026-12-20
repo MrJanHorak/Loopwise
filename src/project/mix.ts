@@ -21,7 +21,7 @@ export interface ChannelMix {
 }
 
 /** Same ids as PartId in schema.ts (repeated here so this file has no imports). */
-export const MIX_PARTS = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys', 'lead'] as const;
+export const MIX_PARTS = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys', 'lead', 'sample'] as const;
 export type MixPart = (typeof MIX_PARTS)[number];
 export type Mix = Record<MixPart, ChannelMix>;
 

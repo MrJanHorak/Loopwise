@@ -3,7 +3,7 @@ import { analyze, type Finding } from '../src/coach/analyze';
 import { LESSONS, MIX_LESSON_7, EQ_LESSON_7, FINISH_LESSON_8, TECHNO_LESSON_1 } from '../src/lessons';
 import { useStore } from '../src/project/store';
 import { getStyle } from '../src/styles';
-import { isViewId, STAGES, stageForFinding, stageForStep, VIEW_IDS } from '../src/ui/stages';
+import { AREAS, isViewId, STAGES, stageForFinding, stageForStep, VIEW_IDS } from '../src/ui/stages';
 
 const f = (patch: Partial<Finding>): Finding => ({ id: 'x', severity: 1, title: '', why: '', fix: '', ...patch });
 
@@ -54,5 +54,18 @@ describe('view state', () => {
     useStore.getState().setView('practice');
     expect(useStore.getState().view).toBe('practice');
     useStore.getState().exitLesson();
+  });
+});
+
+describe('phone guide sheet', () => {
+  it('closes whenever the stage changes, so "Show me" and "Go to" land on the stage itself', () => {
+    useStore.getState().setSheetOpen(true);
+    expect(useStore.getState().sheetOpen).toBe(true);
+    useStore.getState().setView('mix');
+    expect(useStore.getState().sheetOpen).toBe(false);
+  });
+
+  it('gives every stage a short tab name', () => {
+    for (const s of [...STAGES, ...AREAS]) expect(s.short.length, s.id).toBeLessThanOrEqual(7);
   });
 });

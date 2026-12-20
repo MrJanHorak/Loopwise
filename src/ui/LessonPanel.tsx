@@ -173,29 +173,33 @@ export function LessonCatalog() {
 }
 
 /** The lesson you are in: its steps, the current instruction and a way to the right stage. Lives in the guide rail. */
-export function LessonGuide() {
+/** The lesson you are in, how many of its steps pass, and the step you are on. */
+export function useLessonProgress() {
   const project = useStore((s) => s.project);
   const lessonId = useStore((s) => s.lessonId);
-  const view = useStore((s) => s.view);
-  const { exitLesson, setHighlight, setView } = useStore.getState();
-  const lesson = LESSONS.find((l) => l.id === lessonId);
   const finish = useStore((s) => s.finish);
   const hasReference = useStore((s) => s.reference !== null);
   const exported = useStore((s) => s.exported);
-  const marks = useStore((s) => s.lessonsDone);
-  const begin = useBegin();
+  const lesson = LESSONS.find((l) => l.id === lessonId);
   const done = useMemo(() => {
     if (!lesson) return 0;
     const ctx: LessonContext = { finish: finish?.report ?? null, fresh: !!finish && finish.key === finishKey(project), reference: hasReference, exported };
     return progress(lesson, project, ctx);
   }, [lesson, project, finish, hasReference, exported]);
-  const finished = !!lesson && done >= lesson.steps.length;
+  return { lesson, done, finished: !!lesson && done >= lesson.steps.length, current: lesson?.steps[done] };
+}
+
+export function LessonGuide() {
+  const view = useStore((s) => s.view);
+  const { exitLesson, setHighlight, setView } = useStore.getState();
+  const marks = useStore((s) => s.lessonsDone);
+  const begin = useBegin();
+  const { lesson, done, finished, current } = useLessonProgress();
 
   // A finished lesson stays done, even after you change the project or leave it.
   useEffect(() => {
     if (lesson && finished && marks[lesson.id] !== 'done') useStore.getState().markLesson(lesson.id, 'done');
   }, [lesson, finished, marks]);
-  const current = lesson?.steps[done];
 
   // Point at the cells the current step is about.
   useEffect(() => {

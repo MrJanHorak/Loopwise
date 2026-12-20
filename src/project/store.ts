@@ -50,6 +50,9 @@ interface State {
   /** The stage or area on screen (Beat, Mix, Lessons…). */
   view: ViewId;
   setView: (view: ViewId) => void;
+  /** Phones only: whether the guide sheet is pulled up. Switching stage closes it. Not saved. */
+  sheetOpen: boolean;
+  setSheetOpen: (open: boolean) => void;
   highlight: Highlight;
   setCell: (track: TrackId, step: number, value: number) => void;
   /** Click: off -> loud, on -> off. Returns the new velocity. */
@@ -137,7 +140,9 @@ export const useStore = create<State>()(
       project: newProject(),
       lessonId: null,
       view: 'lessons',
-      setView: (view) => set({ view }),
+      setView: (view) => set({ view, sheetOpen: false }),
+      sheetOpen: false,
+      setSheetOpen: (sheetOpen) => set({ sheetOpen }),
       highlight: null,
       sectionHighlight: null,
       trackFolder: '',

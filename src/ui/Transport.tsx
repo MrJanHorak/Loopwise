@@ -19,7 +19,7 @@ export function Transport({ playing, onToggle }: { playing: boolean; onToggle: (
         <input value={p.title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
       </label>
 
-      <label className="field">
+      <label className="field style-field">
         <span>Style</span>
         <select value={p.styleId} onChange={(e) => setStyle(e.target.value)}>
           {STYLES.map((s) => (
@@ -51,12 +51,12 @@ export function Transport({ playing, onToggle }: { playing: boolean; onToggle: (
         </div>
       </label>
 
-      <label className="field">
+      <label className="field swing-field">
         <span>Swing {Math.round(p.swing * 100)}%</span>
         <input type="range" min={0} max={0.5} step={0.01} value={p.swing} onChange={(e) => setSwing(Number(e.target.value))} />
       </label>
 
-      <label className="field">
+      <label className="field key-field">
         <span>Key (Camelot {camelot(p.key)})</span>
         <select
           value={`${p.key.tonic}-${p.key.mode}`}

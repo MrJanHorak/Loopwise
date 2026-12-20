@@ -255,3 +255,15 @@ details summary { cursor: pointer; color: var(--accent2); }
 .knob { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
 .knob input { flex: 1; min-width: 28px; width: 100%; accent-color: var(--accent); }
 .knob-val { font-size: 0.7rem; color: var(--muted); width: 3.9em; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Sound design */
+.sound-tabs { flex-wrap: wrap; margin-bottom: 0.4rem; }
+.sound-tabs button.hl { box-shadow: inset 0 0 0 2px var(--bad); }
+.presets { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin: 0.4rem 0 0.6rem; }
+.sound-knobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.6rem 1rem; padding: 0.5rem; border-radius: 10px; background: var(--panel2); margin-bottom: 0.5rem; }
+.sound-knobs.hl { box-shadow: inset 0 0 0 2px var(--bad); }
+.sound-knob { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.82rem; }
+.sound-knob input[type='range'] { width: 100%; accent-color: var(--accent); }
+.sound-knob em { font-style: normal; font-size: 0.74rem; color: var(--muted); }
+.sound-knob .sk-label b { font-weight: 600; color: var(--accent2); font-variant-numeric: tabular-nums; }
+.sound-knob button { align-self: flex-start; }

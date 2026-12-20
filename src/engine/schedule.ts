@@ -66,46 +66,57 @@ export function scheduleStep(
   globalStep: number,
   time: number,
   allowed?: ReadonlySet<PartId>,
+  /** Render only these parts (a stem). Everything else still drives the sidechain, so stems add up to the mix. */
+  solo?: ReadonlySet<PartId>,
 ) {
   const step = globalStep % STEPS;
   const t = time + swingOffset(step, project.bpm, project.swing);
-  const on = (id: PartId) => !project.mutes[id] && (!allowed || allowed.has(id));
+  const plays = (id: PartId) => !project.mutes[id] && (!allowed || allowed.has(id));
+  const on = (id: PartId) => plays(id) && (!solo || solo.has(id));
   for (const id of DRUM_IDS) {
     const v = project.pattern[id][step];
-    if (v > 0 && on(id)) {
-      triggerDrum(ctx, mixer.input(id), id, t, v);
-      // Sidechain: everything set to duck dips on the kick and swells back over about half a beat.
-      if (id === 'kick') mixer.duckAt(t, stepDuration(project.bpm) * 2.2);
-    }
+    if (v > 0 && on(id)) triggerDrum(ctx, mixer.input(id), id, t, v, project.sound);
+    // Sidechain: everything set to duck dips on the kick and swells back over about half a beat.
+    if (v > 0 && id === 'kick' && plays('kick')) mixer.duckAt(t, stepDuration(project.bpm) * 2.2);
   }
   const bv = project.pattern.bass[step];
   if (bv > 0 && on('bass')) {
     const len = bassLength(project.pattern.bass, step, project.bpm, getStyle(project.styleId).bassMaxSteps);
-    triggerBass(ctx, mixer.input('bass'), t, bv, bassFrequencyAt(project, globalStep), len);
+    triggerBass(ctx, mixer.input('bass'), t, bv, bassFrequencyAt(project, globalStep), len, project.sound);
   }
   const ls = globalStep % loopSteps(project);
   const sd = stepDuration(project.bpm);
   if (on('keys')) {
     for (const n of project.notes) {
-      if (n.step === ls) triggerKeys(ctx, mixer.input('keys'), t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.98);
+      if (n.step === ls) triggerKeys(ctx, mixer.input('keys'), t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.98, project.sound);
     }
   }
   if (on('lead')) {
     for (const n of project.lead) {
-      if (n.step === ls) triggerLead(ctx, mixer.input('lead'), t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.9);
+      if (n.step === ls) triggerLead(ctx, mixer.input('lead'), t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.9, project.sound);
     }
   }
 }
 
 /** Master chain plus the mixer in front of it. */
-export function createMixer(ctx: BaseAudioContext, project: Project): Mixer {
-  return new Mixer(ctx, createMaster(ctx).input, project.mix);
+export function createMixer(ctx: BaseAudioContext, project: Project, compress = true): Mixer {
+  return new Mixer(ctx, createMaster(ctx, compress).input, project.mix);
 }
 
-/** Master chain: gain staging into a gentle compressor so hits never clip the output. */
-export function createMaster(ctx: BaseAudioContext): { input: GainNode; output: AudioNode } {
+/** Gain into the master bus. */
+export const MASTER_GAIN = 0.55;
+
+/**
+ * Master chain: gain staging into a gentle compressor so hits never clip the output.
+ * Stems skip the compressor: it reacts to everything at once, so compressed stems would not add up to the mix.
+ */
+export function createMaster(ctx: BaseAudioContext, compress = true): { input: GainNode; output: AudioNode } {
   const input = ctx.createGain();
-  input.gain.value = 0.55;
+  input.gain.value = MASTER_GAIN;
+  if (!compress) {
+    input.connect(ctx.destination);
+    return { input, output: input };
+  }
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -10;
   comp.knee.value = 6;

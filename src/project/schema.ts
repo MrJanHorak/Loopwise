@@ -1,6 +1,7 @@
 import type { MusicalKey } from '../music/keys';
 import type { Note } from '../music/chords';
 import { flatMix, normalizeMix, type Mix } from './mix';
+import { cloneSound, normalizeSound, type Sound } from './sound';
 import { cloneArrangement, DJ_TOOL, normalizeArrangement, type Section } from '../engine/arrangement';
 
 export type { Note } from '../music/chords';
@@ -70,6 +71,8 @@ export interface Project {
   arrangement: Section[];
   /** Mixer settings per part. */
   mix: Mix;
+  /** Sound design: the knobs of each instrument. */
+  sound: Sound;
 }
 
 export const VELOCITY_LEVELS = [1, 0.7, 0.45] as const;
@@ -103,6 +106,7 @@ export function newProject(partial: Partial<Project> = {}): Project {
     masterTarget: -11,
     arrangement: cloneArrangement(DJ_TOOL),
     mix: flatMix(),
+    sound: cloneSound(),
     ...partial,
   };
 }
@@ -182,6 +186,7 @@ export function normalizeProject(raw: unknown): Project {
       r.masterTarget === null ? null : Number.isFinite(Number(r.masterTarget)) && r.masterTarget !== undefined ? Math.min(-6, Math.max(-20, Number(r.masterTarget))) : base.masterTarget,
     arrangement: normalizeArrangement(r.arrangement),
     mix: normalizeMix(r.mix),
+    sound: normalizeSound(r.sound),
   };
 }
 

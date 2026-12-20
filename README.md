@@ -4,16 +4,17 @@
 
 Loopwise is a browser studio for people learning to make tracks that DJs can mix: house, hip-hop, R&B, techno, garage and more. It teaches each style hands-on, coaches you on *your* project (down to the exact step), and exports files that drop straight into Rekordbox, Serato, Traktor or Mixxx with BPM and key already tagged.
 
-## What works today (v0.7)
+## What works today (v0.8)
 
 - **Four Style Guides:** House, Boom bap, Trap and R&B. Each covers tempo, drums, swing and bass with the *why* behind every choice, plus an example loop and listening homework. Switch style at any time; the coach re-judges your beat against the new recipe.
-- **Seven lessons:**
+- **Eight lessons:**
   - *Your first house groove* (Level 1): four-on-the-floor, backbeat, off-beat hats, tempo, a bass that dodges the kick, dynamics.
   - *Trap: half-time and the 808* (Level 1): half-time clap, busy hats, accents, an 808 locked to the kick.
   - *Make the robot beat human* (Level 2, boom bap): free the kick, swing, accents, ghost notes, bass on the kick.
   - *Chords that feel like R&B* (Level 3): the home chord, a four-chord loop, 7ths, a bass that follows the chords, a 9th for colour.
   - *Write a hook people remember* (Level 4): a two-bar motif, starting on a chord note, repeated with a twist.
   - *Turn a loop into a 3-minute DJ tool* (Level 5): a mixable intro and outro, a break, a build-up and a drop, all on 8-bar phrases.
+  - *Shape your own sounds* (Level 6): punch and tune a kick, shorten its boom, make the bass audible on any speaker, turn a slow lead into a pluck.
   - *Fix a muddy mix* (Level 7): centre and dry the low end, low-cut the chords and melody, sidechain to the kick, balance levels, add space and width.
 - **Piano roll with a chord palette.** A 1-, 2- or 4-bar chord loop over the one-bar drums.
   - The palette lists every chord in your key as triads, 7ths or 9ths, with Roman numerals and proper names (Fm7, Dbmaj7…), so any chord you pick fits.
@@ -22,9 +23,11 @@ Loopwise is a browser studio for people learning to make tracks that DJs can mix
   - **Edit notes by dragging:** move a note (a whole chord moves together in time), drag its right edge to change its length, click to delete.
   - **Melody part:** switch the piano roll to Melody to write a hook on a bright lead synth. The chords show faintly behind, so you can aim for their notes.
 - **Step sequencer.** Kick, clap, snare, closed and open hats, and a sub bass / 808 that follows the project key (trap 808s ring longer). Click to add hits, right-click or Shift-click to change volume, click a track name to mute it, Space to play.
+- **Sound design.** Every synthesized instrument is editable: kick punch, tune, decay and click; snare tone, snap and decay; hat decay and brightness; bass wave, harmonics and cutoff; chord brightness and release; lead wave, attack, pluck, brightness and release. Presets per instrument, "Hear it", and a one-click "tune the kick to your key". Defaults are the original sounds.
 - **Mixer.** Every part has a fader, pan, low cut (Butterworth high-pass), reverb send and sidechain (dips on each kick). It applies live and to every export; a flat mix sounds exactly like the raw instruments.
 - **Arrangement editor.** The DJ tool is made of sections you can rename, resize, reorder, duplicate and delete, each switching parts on or off. Tick *Build-up* on a section for a snare roll that speeds up and a rising noise sweep. "Hear the way in" renders the transition into any section.
-- **Coach.** Mix checks (once you start mixing): kick or bass off-centre or with reverb, no low cut on chords and melody, no sidechain in four-on-the-floor styles, harsh hats, a buried hook, too much reverb. Arrangement checks: sections off the 8-bar phrase, intros and outros a DJ can't mix over, no break in a long track, a build-up with no drop. Melody checks: on-beat notes that miss the chord, a melody with no space, a range too wide to sing. Harmony checks: out-of-key notes, R&B without chords, plain triads where 7ths are the sound, and a loop that never changes chord. Updates live with a score, your strengths and the top 3 fixes, each with a **Show me** button. It is style-aware: kick/bass clashes are flagged in house but expected in hip-hop, trap expects a half-time backbeat, and swing is checked against each style's range. It also checks the downbeat, four-on-the-floor, tempo range, robotic hats, hat choke and overcrowding.
+- **Coach.** Sound checks (once you start shaping sounds): a kick tail that runs into the bass, a dull kick, a pure-sub bass that vanishes on phones, a fizzy bass, a lead attack too slow for its notes. Mix checks (once you start mixing): kick or bass off-centre or with reverb, no low cut on chords and melody, no sidechain in four-on-the-floor styles, harsh hats, a buried hook, too much reverb. Arrangement checks: sections off the 8-bar phrase, intros and outros a DJ can't mix over, no break in a long track, a build-up with no drop. Melody checks: on-beat notes that miss the chord, a melody with no space, a range too wide to sing. Harmony checks: out-of-key notes, R&B without chords, plain triads where 7ths are the sound, and a loop that never changes chord. Updates live with a score, your strengths and the top 3 fixes, each with a **Show me** button. It is style-aware: kick/bass clashes are flagged in house but expected in hip-hop, trap expects a half-time backbeat, and swing is checked against each style's range. It also checks the downbeat, four-on-the-floor, tempo range, robotic hats, hat choke and overcrowding.
+- **Stems.** One WAV per group (kick, drums, bass, chords, melody, build-up FX) for the full arrangement or the 4-bar loop, in a ZIP. They line up at bar 1 and add up to the mix (before mastering), with a fixed 6 dB of headroom.
 - **Rekordbox XML.** Tempo, key, a beat grid from 0:00, and a memory cue plus a coloured hot cue (A–H) at every section start. Tell Loopwise the folder you keep the WAV in once; import the XML in Rekordbox and the cues come with the track.
 - **Loudness meter.** Integrated LUFS (ITU-R BS.1770) of what you export, with plain-language advice compared to club levels.
 - **Mastering.** On export, a look-ahead limiter brings the track to a loudness target (Streaming −14, Balanced −11 by default, or Club −9 LUFS) with peaks held at −1 dBFS. It tells you how hard it had to work, and warns when that much limiting would squash the kick.
@@ -65,6 +68,6 @@ tests/         vitest unit tests
 ## Roadmap
 
 1. **MVP (in progress):** MP3 export (needs a licence decision: the common encoders are LGPL), note editing in the piano roll (drag and resize), a mastering lesson (level 8).
-2. **Grow (in progress):** sound design (level 6) and finishing (level 8) lessons, EQ and measured frequency-balance checks, stems export, a CC0 sample library, more genres, ear training.
+2. **Grow (in progress):** finishing lesson (level 8), EQ and measured frequency-balance checks, a CC0 sample library, more genres, ear training.
 3. **Public launch:** accounts and cloud saves, sharing, a Claude-powered coach chat, community challenges.
 4. **Pro:** analysis of tracks made elsewhere, Serato/Engine cue tags, a desktop app, collaboration.

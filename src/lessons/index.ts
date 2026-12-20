@@ -4,6 +4,8 @@ import { getStyle, HOUSE, RNB } from '../styles';
 import { chordGroups, diatonicChord, soundingPitchClasses } from '../music/chords';
 import { hasKick, isDrop, isDrumsOnly, totalBars, type Section } from '../engine/arrangement';
 import { flatMix } from '../project/mix';
+import { cloneSound } from '../project/sound';
+import { pitchClassOf } from '../coach/analyze';
 
 export interface LessonStep {
   title: string;
@@ -464,8 +466,75 @@ export const ARRANGE_LESSON_5: Lesson = {
   outro: 'That is a real DJ tool: a mixable intro, a break, a build-up, a drop and a clean outro, all on 8-bar phrases. Export it: the section start times go in the file\'s comment, so DJs can set cue points straight away.',
 };
 
-const findings = (p: Project) => analyze(p, getStyle(p.styleId)).findings.map((f) => f.id);
 const MIX_FINDINGS = ['mixLowCentre', 'mixLowReverb', 'mixMud', 'mixSidechain', 'mixHarsh', 'mixBuried', 'mixWash'];
+
+const findings = (p: Project) => analyze(p, getStyle(p.styleId)).findings.map((f) => f.id);
+const SOUND_FINDINGS = ['soundKickTail', 'soundKickDull', 'soundSubOnly', 'soundBassFizz', 'soundLeadSlow'];
+
+export const SOUND_LESSON_6: Lesson = {
+  id: 'sound-6-design',
+  level: 6,
+  skill: 'Sound design',
+  title: 'Shape your own sounds',
+  styleId: 'house',
+  summary: 'The parts are right but the sounds are weak: a dull, boomy kick, a bass that vanishes on phones and a melody that fades in too slowly. Fix each one with envelopes, pitch and filters.',
+  start: () => {
+    const p = ARRANGE_LESSON_5.start();
+    const sound = cloneSound();
+    sound.kick = { ...sound.kick, punch: 100, tune: 62, decay: 0.9 };
+    sound.bass = { ...sound.bass, wave: 'sine', harmonics: 0 };
+    sound.lead = { ...sound.lead, attack: 0.2, decay: 0.9 };
+    return { ...p, title: 'Weak sounds', arrangement: newProject().arrangement, mix: flatMix(), sound };
+  },
+  steps: [
+    {
+      title: 'Give the kick punch',
+      instruction: 'In Sound design, open Kick and raise Punch to 180 Hz or more. Press Hear it after each change.',
+      why: 'A synth kick is a sine wave whose pitch drops very fast. The higher it starts, the harder the "knock" at the front. That knock is what you feel on a club system.',
+      hint: 'Try the "Punchy techno" preset to hear an extreme version, then find your own.',
+      check: (p) => p.sound.kick.punch >= 180,
+    },
+    {
+      title: 'Shorten the boom',
+      instruction: 'Lower the kick\'s Decay until the coach stops saying the boom runs into the bass.',
+      why: 'In house the bass plays between the kicks. If the kick still rings when the bass starts, two low sounds pile up and the low end turns to mud. Shorter kick, cleaner bass.',
+      hint: 'Press Play and listen to the bass notes: they get clearer as the kick gets shorter. Around 0.4 s works at 124 BPM.',
+      check: (p) => !findings(p).includes('soundKickTail'),
+    },
+    {
+      title: 'Tune the kick to the key',
+      instruction: 'Set the kick\'s Tune to A, the root of this track\'s key (55 Hz). The "Tune to A" button does it for you.',
+      why: 'A kick has a pitch. Tuned to the key, it rings in harmony with the bass instead of clashing with it, and the low end sounds fuller.',
+      hint: 'Watch the note name next to Tune: it should read A.',
+      check: (p) => {
+        const k = pitchClassOf(p.sound.kick.tune);
+        return k.pc === p.key.tonic && Math.abs(k.cents) <= 50;
+      },
+    },
+    {
+      title: 'Make the bass audible everywhere',
+      instruction: 'Open Bass and turn up Harmonics to about 20%, or try the Triangle or Saw wave with the Cutoff below 1,500 Hz.',
+      why: 'Phones and laptops can\'t play a pure sub. Harmonics are higher copies of the note that those speakers can play, so your brain still "hears" the bassline even when the sub is missing.',
+      hint: 'Listen on your laptop speakers: with harmonics on, the bassline appears.',
+      check: (p) => !findings(p).some((id) => id === 'soundSubOnly' || id === 'soundBassFizz'),
+    },
+    {
+      title: 'Turn the melody into a pluck',
+      instruction: 'Open Melody: bring Attack under 20 ms and Pluck under 0.35 s.',
+      why: 'Every synth note has an envelope: how fast it starts (attack) and how its tone and volume change after. A fast attack and a quick filter close make a "pluck" that keeps the rhythm of short notes. A slow attack is for long pads.',
+      hint: 'The "Short pluck" preset is a good starting point.',
+      check: (p) => !findings(p).includes('soundLeadSlow') && p.sound.lead.decay <= 0.35,
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Clear every sound tip in the Coach and get the score to 85 or more.',
+      why: 'The coach checks the sounds against the groove: kick length against the bass, attack against note length, and whether the bass survives small speakers.',
+      hint: '"Show me" opens the instrument a tip is about.',
+      check: (p) => !findings(p).some((id) => SOUND_FINDINGS.includes(id)) && analyze(p, getStyle(p.styleId)).score >= 85,
+    },
+  ],
+  outro: 'You designed a punchy, tuned kick, a bass that works on any speaker and a plucky lead. These three ideas (pitch envelopes, filters and attack) are behind almost every synth sound you will ever make.',
+};
 
 export const MIX_LESSON_7: Lesson = {
   id: 'mix-7-muddy',
@@ -533,11 +602,10 @@ export const MIX_LESSON_7: Lesson = {
   outro: 'Clean low end, a pumping sidechain, balanced levels and some space: that is the core of every mix. Export it and compare it with the muddy version in Check loudness: a clean mix can usually go louder before the limiter has to squash it.',
 };
 
-export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4, ARRANGE_LESSON_5, MIX_LESSON_7];
+export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4, ARRANGE_LESSON_5, SOUND_LESSON_6, MIX_LESSON_7];
 
 /** Levels on the skill tree that have no lesson yet, shown as "coming soon" in the lesson list. */
 export const COMING_SOON = [
-  { level: 6, skill: 'Sound design', title: 'Shape your own sounds', summary: 'Envelopes, filters and layering: make the kick, bass and lead your own.' },
   { level: 8, skill: 'Finishing', title: 'Match a reference track', summary: 'Loudness, true peak and A/B against a pro track: the last 10% that makes it club-ready.' },
 ];
 

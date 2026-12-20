@@ -1,4 +1,5 @@
 import type { DrumVoice } from '../project/schema';
+import { DEFAULT_SOUND, type Sound } from '../project/sound';
 
 /**
  * Every sound in v1 is synthesized here with plain Web Audio, so Loopwise owns it outright
@@ -41,40 +42,51 @@ function noise(ctx: BaseAudioContext, time: number, dur: number) {
   return src;
 }
 
-export function triggerDrum(ctx: BaseAudioContext, out: AudioNode, voice: DrumVoice, time: number, velocity: number) {
+export function triggerDrum(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  voice: DrumVoice,
+  time: number,
+  velocity: number,
+  sound: Sound = DEFAULT_SOUND,
+) {
   const v = Math.max(0, Math.min(1, velocity));
   switch (voice) {
     case 'kick': {
       const osc = ctx.createOscillator();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(160, time);
-      osc.frequency.exponentialRampToValueAtTime(48, time + 0.09);
-      osc.frequency.exponentialRampToValueAtTime(42, time + 0.4);
-      const g = envGain(ctx, out, time, 1.0 * v, 0.42, 0.002);
+      const k = sound.kick;
+      // A fast pitch drop from "punch" down to "tune" is what makes a synth kick sound like a kick.
+      osc.frequency.setValueAtTime(k.punch, time);
+      osc.frequency.exponentialRampToValueAtTime(k.tune, time + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(k.tune * 0.875, time + 0.4);
+      const g = envGain(ctx, out, time, 1.0 * v, k.decay, 0.002);
       osc.connect(g);
       osc.start(time);
-      osc.stop(time + 0.5);
+      osc.stop(time + k.decay + 0.08);
       // Click transient so the kick cuts through on small speakers.
       const click = noise(ctx, time, 0.01);
       const hp = ctx.createBiquadFilter();
       hp.type = 'highpass';
       hp.frequency.value = 2500;
-      click.connect(hp).connect(envGain(ctx, out, time, 0.25 * v, 0.008));
+      if (k.click > 0) click.connect(hp).connect(envGain(ctx, out, time, k.click * v, 0.008));
       break;
     }
     case 'snare': {
       const body = ctx.createOscillator();
       body.type = 'triangle';
-      body.frequency.setValueAtTime(220, time);
-      body.frequency.exponentialRampToValueAtTime(170, time + 0.08);
+      const sn = sound.snare;
+      body.frequency.setValueAtTime(sn.tone, time);
+      // Multiply before dividing so the default lands on exactly 170 Hz, as before.
+      body.frequency.exponentialRampToValueAtTime((sn.tone * 170) / 220, time + 0.08);
       body.connect(envGain(ctx, out, time, 0.6 * v, 0.12));
       body.start(time);
       body.stop(time + 0.2);
-      const n = noise(ctx, time, 0.25);
+      const n = noise(ctx, time, Math.max(0.25, sn.decay + 0.07));
       const bp = ctx.createBiquadFilter();
       bp.type = 'highpass';
       bp.frequency.value = 1800;
-      n.connect(bp).connect(envGain(ctx, out, time, 0.75 * v, 0.18));
+      if (sn.snap > 0) n.connect(bp).connect(envGain(ctx, out, time, sn.snap * v, sn.decay));
       break;
     }
     case 'clap': {
@@ -99,15 +111,17 @@ export function triggerDrum(ctx: BaseAudioContext, out: AudioNode, voice: DrumVo
     case 'closedHat':
     case 'openHat': {
       const open = voice === 'openHat';
-      const n = noise(ctx, time, open ? 0.45 : 0.08);
+      const h = sound.hats;
+      const decay = open ? h.openDecay : h.closedDecay;
+      const n = noise(ctx, time, decay + (open ? 0.07 : 0.035));
       const hp = ctx.createBiquadFilter();
       hp.type = 'highpass';
-      hp.frequency.value = open ? 7000 : 8000;
+      hp.frequency.value = open ? h.brightness - 1000 : h.brightness;
       const peak = ctx.createBiquadFilter();
       peak.type = 'peaking';
       peak.frequency.value = 10000;
       peak.gain.value = 6;
-      n.connect(hp).connect(peak).connect(envGain(ctx, out, time, (open ? 0.26 : 0.34) * v, open ? 0.38 : 0.045));
+      n.connect(hp).connect(peak).connect(envGain(ctx, out, time, (open ? 0.26 : 0.34) * v, decay));
       break;
     }
   }
@@ -121,11 +135,13 @@ export function triggerBass(
   velocity: number,
   frequency: number,
   duration: number,
+  sound: Sound = DEFAULT_SOUND,
 ) {
   const v = Math.max(0, Math.min(1, velocity));
+  const b = sound.bass;
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.value = 400;
+  lp.frequency.value = b.cutoff;
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, time);
   g.gain.linearRampToValueAtTime(0.42 * v, time + 0.006);
@@ -134,13 +150,13 @@ export function triggerBass(
   g.gain.linearRampToValueAtTime(0, time + duration);
   lp.connect(g).connect(out);
   const sine = ctx.createOscillator();
-  sine.type = 'sine';
+  sine.type = b.wave;
   sine.frequency.value = frequency;
   const tri = ctx.createOscillator();
   tri.type = 'triangle';
   tri.frequency.value = frequency * 2;
   const triGain = ctx.createGain();
-  triGain.gain.value = 0.18;
+  triGain.gain.value = b.harmonics;
   sine.connect(lp);
   tri.connect(triGain).connect(lp);
   for (const o of [sine, tri]) {
@@ -160,13 +176,14 @@ export function triggerKeys(
   frequency: number,
   velocity: number,
   duration: number,
+  sound: Sound = DEFAULT_SOUND,
 ) {
   const v = Math.max(0, Math.min(1, velocity)) * 0.16;
-  const release = 0.25;
+  const { brightness, release } = sound.keys;
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.setValueAtTime(900 + 2600 * velocity, time);
-  lp.frequency.exponentialRampToValueAtTime(700, time + Math.min(1.2, duration + release));
+  lp.frequency.setValueAtTime((900 + 2600 * velocity) * brightness, time);
+  lp.frequency.exponentialRampToValueAtTime(700 * brightness, time + Math.min(1.2, duration + release));
   lp.Q.value = 0.7;
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, time);
@@ -204,24 +221,26 @@ export function triggerLead(
   frequency: number,
   velocity: number,
   duration: number,
+  sound: Sound = DEFAULT_SOUND,
 ) {
+  const L = sound.lead;
   const v = Math.max(0, Math.min(1, velocity)) * 0.12;
-  const hold = Math.max(0.06, duration);
-  const release = 0.12;
+  const hold = Math.max(0.06, duration, L.attack + 0.02);
+  const release = L.release;
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
   lp.Q.value = 4;
-  lp.frequency.setValueAtTime(5000 * (0.6 + 0.4 * velocity), time);
-  lp.frequency.exponentialRampToValueAtTime(1400, time + Math.min(0.25, hold));
+  lp.frequency.setValueAtTime(L.brightness * (0.6 + 0.4 * velocity), time);
+  lp.frequency.exponentialRampToValueAtTime(Math.min(1400, L.brightness * 0.6), time + Math.min(L.decay, hold));
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, time);
-  g.gain.linearRampToValueAtTime(v, time + 0.004);
-  g.gain.exponentialRampToValueAtTime(v * 0.6, time + 0.12);
+  g.gain.linearRampToValueAtTime(v, time + L.attack);
+  g.gain.exponentialRampToValueAtTime(v * 0.6, time + Math.max(0.12, L.attack + 0.02));
   g.gain.setValueAtTime(v * 0.6, time + hold);
   g.gain.exponentialRampToValueAtTime(0.0001, time + hold + release);
   lp.connect(g).connect(out);
   for (const [type, mult, level] of [
-    ['sawtooth', 1, 1],
+    [L.wave, 1, 1],
     ['square', 0.5, 0.35], // octave below for body
   ] as const) {
     const o = ctx.createOscillator();

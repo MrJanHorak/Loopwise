@@ -27,7 +27,8 @@ const SIZES: { size: ChordSize; label: string }[] = [
 function audition(pitches: number[], part: NotePart = 'keys') {
   if (player.playing) return;
   void player.audition((ctx, out, t) => {
-    for (const p of pitches) (part === 'keys' ? triggerKeys : triggerLead)(ctx, out, t, midiToFrequency(p), 0.8, part === 'keys' ? 0.6 : 0.25);
+    const sound = useStore.getState().project.sound;
+    for (const p of pitches) (part === 'keys' ? triggerKeys : triggerLead)(ctx, out, t, midiToFrequency(p), 0.8, part === 'keys' ? 0.6 : 0.25, sound);
   });
 }
 

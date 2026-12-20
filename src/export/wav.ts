@@ -14,6 +14,8 @@ export interface WavOptions {
   id3?: Uint8Array;
   /** Scale so the loudest sample peaks here (dBFS). Leaves headroom for the DJ mixer. */
   normalizeTo?: number;
+  /** A fixed gain in dB, used instead of normalizeTo when several files must keep the same level (stems). */
+  gainDb?: number;
 }
 
 export function peak(src: PcmSource): number {
@@ -35,7 +37,7 @@ export function encodeWav(src: PcmSource, opts: WavOptions = {}): Uint8Array {
   const frames = src.length;
   const dataSize = frames * channels * bytesPerSample;
 
-  let gain = 1;
+  let gain = opts.gainDb !== undefined ? Math.pow(10, opts.gainDb / 20) : 1;
   if (opts.normalizeTo !== undefined) {
     const p = peak(src);
     if (p > 0) gain = Math.pow(10, opts.normalizeTo / 20) / p;

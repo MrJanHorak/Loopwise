@@ -4,13 +4,17 @@
 
 Loopwise is a browser studio for people learning to make tracks that DJs can mix: house, hip-hop, R&B, techno, garage and more. It teaches each style hands-on, coaches you on *your* project (down to the exact step), and exports files that drop straight into Rekordbox, Serato, Traktor or Mixxx with BPM and key already tagged.
 
-## What works today (v0.11)
+## What works today (v0.12)
 
 - **Eight Style Guides:** House, Techno, UK garage, Drum & bass, Amapiano, Boom bap, Trap and R&B (Afrobeats is next). Each covers tempo, drums, swing and bass with the *why* behind every choice, plus an example loop and listening homework. Some bring a signature sound with their example (a punchy techno kick, a log-drum bass for amapiano). Switch style at any time; the coach re-judges your beat against the new recipe, including each style's signature groove: off-beat hats in techno, the skipping 2-step kick in garage, kick and snare taking turns in drum & bass, a syncopated log drum in amapiano.
-- **Ten lessons, covering every level from 1 to 8:**
+- **Fourteen lessons, covering every level from 1 to 8, with at least one for every style:**
   - *Your first house groove* (Level 1): four-on-the-floor, backbeat, off-beat hats, tempo, a bass that dodges the kick, dynamics.
   - *Trap: half-time and the 808* (Level 1): half-time clap, busy hats, accents, an 808 locked to the kick.
+  - *Techno: the rolling drive* (Level 1): a kick that never stops, the off-beat open hat, a rolling bassline after every kick, quiet 16th hats, a punchy kick sound.
   - *Make the robot beat human* (Level 2, boom bap): free the kick, swing, accents, ghost notes, bass on the kick.
+  - *UK garage: the 2-step shuffle* (Level 2): turn a house beat into 2-step, the late kick on 11, leaning hats, heavy swing, a bass that bounces between kicks.
+  - *Drum & bass: fast breaks, slow sub* (Level 2): 174 BPM, snare on 2 and 4, the two-step kick, ghost snares, racing hats, a sub under the kick.
+  - *Amapiano: shakers and the log drum* (Level 2): a slower tempo, 16th shakers with accents, a soft kick, the log drum sound and a syncopated log drum line.
   - *Chords that feel like R&B* (Level 3): the home chord, a four-chord loop, 7ths, a bass that follows the chords, a 9th for colour.
   - *Write a hook people remember* (Level 4): a two-bar motif, starting on a chord note, repeated with a twist.
   - *Turn a loop into a 3-minute DJ tool* (Level 5): a mixable intro and outro, a break, a build-up and a drop, all on 8-bar phrases.
@@ -70,6 +74,6 @@ tests/         vitest unit tests
 ## Roadmap
 
 1. **MVP (in progress):** MP3 export (needs a licence decision: the common encoders are LGPL), note editing in the piano roll (drag and resize), a mastering lesson (level 8).
-2. **Grow (in progress):** a level 9 lesson on finishing in a DAW, Afrobeats and lessons for the new genres, a CC0 sample library, ear training.
+2. **Grow (in progress):** a level 9 lesson on finishing in a DAW, Afrobeats, a CC0 sample library, ear training.
 3. **Public launch:** accounts and cloud saves, sharing, a Claude-powered coach chat, community challenges.
 4. **Pro:** analysis of tracks made elsewhere, Serato/Engine cue tags, a desktop app, collaboration.

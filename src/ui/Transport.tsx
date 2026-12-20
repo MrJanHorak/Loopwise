@@ -4,7 +4,7 @@ import { getStyle, STYLES } from '../styles';
 
 export function Transport({ playing, onToggle }: { playing: boolean; onToggle: () => void }) {
   const p = useStore((s) => s.project);
-  const { setBpm, nudgeBpm, setSwing, setKey, setStyle, setTitle, clearPattern, loadExample } = useStore.getState();
+  const { setBpm, nudgeBpm, setSwing, setKey, setStyle, setTitle } = useStore.getState();
   const style = getStyle(p.styleId);
   const inRange = p.bpm >= style.tempo.min && p.bpm <= style.tempo.max;
 
@@ -73,10 +73,6 @@ export function Transport({ playing, onToggle }: { playing: boolean; onToggle: (
         </select>
       </label>
 
-      <div className="transport-actions">
-        <button className="ghost" onClick={loadExample}>Load example</button>
-        <button className="ghost" onClick={() => confirm('Clear every step?') && clearPattern()}>Clear</button>
-      </div>
     </div>
   );
 }

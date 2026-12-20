@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { camelot, compatibleCamelot, shortKeyName } from '../music/keys';
 import { useStore } from '../project/store';
 import { formatTime, totalBars } from '../engine/arrangement';
-import { ArrangementEditor } from './ArrangementEditor';
 import { barDuration } from '../engine/timing';
 import { renderArrangement, renderLoop } from '../engine/render';
 import { encodeExport, exportFileName, finishAudio, type ExportKind } from '../export/djExport';
@@ -102,12 +101,10 @@ export function ExportPanel() {
 
   return (
     <section className="panel export">
-      <h2>Make it DJ-ready</h2>
+      <h2>Export</h2>
       <p className="muted">
-        Your loop becomes a {bars}-bar DJ tool ({formatTime(bars * barDuration(project.bpm))}). Each section switches parts on or off. Keep sections
-        to 8, 16 or 32 bars and the intro and outro drums-only, so a DJ can blend it with any track.
+        The DJ tool is your arrangement: {bars} bars ({formatTime(bars * barDuration(project.bpm))}). Change it in Arrange.
       </p>
-      <ArrangementEditor />
       <ul className="tags">
         <li>
           <b>BPM</b> {project.bpm}

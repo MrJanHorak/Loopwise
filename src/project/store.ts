@@ -5,6 +5,7 @@ import { persist } from 'zustand/middleware';
 import type { MusicalKey } from '../music/keys';
 import { getStyle } from '../styles';
 import { LESSONS } from '../lessons';
+import { isViewId, stageForStep, type ViewId } from '../ui/stages';
 import { flatMix, normalizeMix, type ChannelMix } from './mix';
 import { cloneSound, normalizeSound, type Instrument, type Sound } from './sound';
 import { cloneArrangement, DJ_TOOL, MAX_BARS, MAX_SECTIONS, totalBars, type Section } from '../engine/arrangement';
@@ -15,6 +16,7 @@ import {
   newProject,
   normalizeProject,
   STEPS,
+  TRACK_IDS,
   VELOCITY_LEVELS,
   type Note,
   type NotePart,
@@ -45,6 +47,9 @@ export type Highlight = { track: PartId; steps: number[] }[] | null;
 interface State {
   project: Project;
   lessonId: string | null;
+  /** The stage or area on screen (Beat, Mix, Lessons…). */
+  view: ViewId;
+  setView: (view: ViewId) => void;
   highlight: Highlight;
   setCell: (track: TrackId, step: number, value: number) => void;
   /** Click: off -> loud, on -> off. Returns the new velocity. */
@@ -119,6 +124,8 @@ export const useStore = create<State>()(
     (set, get) => ({
       project: newProject(),
       lessonId: null,
+      view: 'lessons',
+      setView: (view) => set({ view }),
       highlight: null,
       sectionHighlight: null,
       trackFolder: '',
@@ -225,7 +232,18 @@ export const useStore = create<State>()(
       startLesson: (id) => {
         const lesson = LESSONS.find((l) => l.id === id);
         if (!lesson) return;
-        set({ project: lesson.start(), lessonId: id, highlight: null, sectionHighlight: null, mixHighlight: null, soundHighlight: null, finish: null, reference: null });
+        set({
+          project: lesson.start(),
+          lessonId: id,
+          // Open the stage the first step is done in.
+          view: stageForStep(lesson, lesson.steps[0]),
+          highlight: null,
+          sectionHighlight: null,
+          mixHighlight: null,
+          soundHighlight: null,
+          finish: null,
+          reference: null,
+        });
       },
 
       exitLesson: () => set({ lessonId: null, highlight: null, sectionHighlight: null, mixHighlight: null, soundHighlight: null }),
@@ -298,12 +316,16 @@ export const useStore = create<State>()(
     {
       name: 'loopwise-project',
       version: 2,
-      partialize: (s) => ({ project: s.project, lessonId: s.lessonId, trackFolder: s.trackFolder }),
+      partialize: (s) => ({ project: s.project, lessonId: s.lessonId, trackFolder: s.trackFolder, view: s.view }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<State>;
+        const project = normalizeProject(p.project);
+        // Saves from before stages existed: open the beat if there is one, else the lessons.
+        const started = TRACK_IDS.some((t) => project.pattern[t].some((v) => v > 0));
         return {
           ...current,
-          project: normalizeProject(p.project),
+          project,
+          view: isViewId(p.view) ? p.view : started ? 'beat' : 'lessons',
           lessonId: typeof p.lessonId === 'string' && LESSONS.some((l) => l.id === p.lessonId) ? p.lessonId : null,
           trackFolder: typeof p.trackFolder === 'string' ? p.trackFolder : '',
         };

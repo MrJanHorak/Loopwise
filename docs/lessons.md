@@ -33,7 +33,8 @@ The UK garage, amapiano and Afrobeats lessons start with the style's chords alre
 A lesson is a `Lesson` object:
 
 - `start()` returns the starting project.
-- `steps` is a list of `LessonStep`s. Each has a title, instruction, why and hint, optional `highlight` cells, and a `check`.
+- `steps` is a list of `LessonStep`s. Each has a title, instruction, why and hint, optional `highlight` cells, an optional `stage`, and a `check`.
+- The guide on the right shows the current step with a **Go to…** button for the stage it is done in. `stageForStep()` in `src/ui/stages.ts` picks that stage: the step's own `stage` if it has one, else Chords & melody for highlighted keys or lead cells, Beat for other highlighted cells, else the lesson's skill (Groove → Beat, Mixing → Mix…). Set `stage` when a step leaves the lesson's usual stage, such as a groove lesson's step that is done in Sound design. Starting a lesson opens its first step's stage.
 - `outro` is shown when every step is done.
 
 `check(project, context)` is a pure function that returns `true` once the step is done. `progress()` counts how many steps pass **in order**: step 3 only counts once steps 1 and 2 pass, so undoing an early step sends the learner back to it.
@@ -54,7 +55,7 @@ Most lessons end with a **Coach check** (score 85 or more). That makes the learn
    - a *why* that teaches the idea, not the button;
    - a hint for when the learner is stuck.
 
-   Step numbers in the text are 1-based, as in the grid; in code they are 0-based.
+   Step numbers in the text are 1-based, as in the grid; in code they are 0-based. Name stages as the stage list does (Beat, Chords & melody, Sound, Arrange, Mix, Finish & export), not by where they are on screen.
 3. **Keep checks forgiving.** Accept any reasonable way to get there: "a snare or a clap on step 5", "Punch 220 Hz or more", not one exact value.
 4. **Walk it through in a test**, as `tests/genreLessons.test.ts` does. Apply one move per step, check that each move unlocks exactly the next step, and check that the end passes the coach check.
 5. **Click through it in the browser** with the real controls, on a dev server where you don't mind losing the saved project. This catches hints that name the wrong control.

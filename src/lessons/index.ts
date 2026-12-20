@@ -492,6 +492,83 @@ const MIX_FINDINGS = ['mixLowCentre', 'mixLowReverb', 'mixMud', 'mixSidechain', 
 const findings = (p: Project) => analyze(p, getStyle(p.styleId)).findings.map((f) => f.id);
 const SOUND_FINDINGS = ['soundKickTail', 'soundKickDull', 'soundSubOnly', 'soundBassFizz', 'soundLeadSlow'];
 
+const sampleHits = (p: Project) => hitSteps(p.pattern.sample);
+/** Different slices the Sample row plays, and whether any hit plays a slice other than its in-order one. */
+const chopUse = (p: Project) => {
+  const hits = sampleHits(p);
+  const slices = new Set(hits.map((s) => p.sampler.stepSlices[s]));
+  return { different: p.sampler.slices > 1 ? slices.size : 0, flipped: hits.some((s) => p.sampler.stepSlices[s] !== s % p.sampler.slices) };
+};
+
+export const CHOP_LESSON_6: Lesson = {
+  id: 'chop-6-flip-it',
+  level: 6,
+  skill: 'Sound design',
+  title: 'Chop your own sample',
+  styleId: 'house',
+  summary: 'Resample your chords, chop them into slices and play them back in a new order: the classic way to flip a sample into a new idea.',
+  start: () => {
+    const style = getStyle('house');
+    const key = style.defaultKey;
+    // Four 7th chords, one per bar (i7, VImaj7, IIImaj7, VII7): rich material to chop.
+    const notes = [0, 5, 2, 6].flatMap((degree, bar) =>
+      diatonicChord(key, degree, 4).pitches.map((pitch) => ({ step: bar * 16, pitch, length: 16, velocity: 0.7 })),
+    );
+    return newProject({ title: 'Chop it up', styleId: 'house', bpm: style.tempo.typical, key, pattern: structuredClone(style.example), notes, harmonyBars: 4 });
+  },
+  steps: [
+    {
+      title: 'Resample your chords',
+      instruction: 'In Sound, find the Sampler and press "Resample my chords & melody".',
+      why: 'Resampling means recording your own parts to audio and treating that audio as raw material. A lot of house, hip-hop and garage is built from chopped samples. Using your own chords means there is nothing to clear: it is all yours.',
+      hint: 'The Sampler is below the instrument tabs in Sound. You can also load a file of your own instead.',
+      stage: 'sound',
+      check: (p) => !!p.sampler.sampleId,
+    },
+    {
+      title: 'Chop it',
+      instruction: 'Set Chop to 8. Then click the slice pads to hear each piece on its own.',
+      why: 'The four bars of chords split into 8 slices of half a bar each. Cutting on the beat grid keeps every slice in time, so any slice can land on any step and still groove.',
+      hint: 'Chop is the row of buttons next to Pitch: Off, 2, 4, 8, 16. 4 or 16 work too.',
+      stage: 'sound',
+      check: (p) => p.sampler.slices >= 4,
+    },
+    {
+      title: 'Play the chops',
+      instruction: 'In Beat, put at least 4 hits on the Sample row. Steps 1, 4, 7 and 11 make a good bounce.',
+      why: 'Each hit plays its slice until the next hit on the row cuts it off, just like the pads of a hardware sampler. Hits placed off the beat turn long chords into short, rhythmic stabs.',
+      hint: 'The Sample row is the pink one at the bottom of the grid.',
+      highlight: [{ track: 'sample', steps: [0, 3, 6, 10] }],
+      stage: 'beat',
+      check: (p) => sampleHits(p).length >= 4,
+    },
+    {
+      title: 'Flip it',
+      instruction: 'Back in Sound, change which slice your hits play: click the step numbers under "Which slice each step plays". Use at least 3 different slices, out of order.',
+      why: 'This is the flip: the same chords in a new order make a progression and a rhythm that were never in the original. Producers often take one chord stab from one place and the next from somewhere else entirely.',
+      hint: 'The bright steps are the ones with hits. Each click moves a step to the next slice and plays it.',
+      stage: 'sound',
+      check: (p) => chopUse(p).different >= 3 && chopUse(p).flipped,
+    },
+    {
+      title: 'Let the chops lead',
+      instruction: 'In Chords & melody, press "Mute chords" so the chopped version takes over.',
+      why: 'The chops and the original chords play the same notes in a different order, so together they clash. Muting the original lets the flip carry the harmony; the bass still follows the key.',
+      hint: 'The Mute chords button is at the top of the piano roll, with the Chords tab selected.',
+      stage: 'chords',
+      check: (p) => p.mutes.keys,
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Get your Coach score to 85 or more.',
+      why: 'The coach checks the groove around your chops: the kick, the backbeat and the bass still have to work.',
+      hint: 'Open the coach for the top tip. If the score is low, look at the bass and the kick first.',
+      check: (p) => score(p) >= 85,
+    },
+  ],
+  outro: 'You flipped a sample. Try it on a file of your own, or chop at 16 and play single slices as drum hits. In Mix, the Sample channel takes EQ, reverb and sidechain like any other part.',
+};
+
 export const SOUND_LESSON_6: Lesson = {
   id: 'sound-6-design',
   level: 6,
@@ -1208,6 +1285,7 @@ export const LESSONS: Lesson[] = [
   HOOK_LESSON_4,
   ARRANGE_LESSON_5,
   SOUND_LESSON_6,
+  CHOP_LESSON_6,
   MIX_LESSON_7,
   EQ_LESSON_7,
   FINISH_LESSON_8,

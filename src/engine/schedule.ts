@@ -5,6 +5,7 @@ import { triggerBass, triggerDrum, triggerKeys, triggerLead } from './voices';
 import { stepDuration, swingOffset } from './timing';
 import { getStyle } from '../styles';
 import { Mixer } from './mixer';
+import { scheduleSampleStep } from './samples';
 
 /** The bass plays a pitch class in the octave that lands between ~41 and ~82 Hz (MIDI 29-40). */
 export function bassMidiForPc(pitchClass: number): number {
@@ -84,6 +85,7 @@ export function scheduleStep(
     const len = bassLength(project.pattern.bass, step, project.bpm, getStyle(project.styleId).bassMaxSteps);
     triggerBass(ctx, mixer.input('bass'), t, bv, bassFrequencyAt(project, globalStep), len, project.sound);
   }
+  if (on('sample')) scheduleSampleStep(ctx, mixer.input('sample'), project, step, t);
   const ls = globalStep % loopSteps(project);
   const sd = stepDuration(project.bpm);
   if (on('keys')) {

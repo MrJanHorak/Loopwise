@@ -15,9 +15,12 @@ export interface Section {
 
 const DRUMS_ONLY: PartId[] = ['kick', 'closedHat', 'openHat'];
 // Spelled out rather than copied from PART_IDS: schema.ts imports this file, so PART_IDS isn't ready yet at load time.
-const FULL: PartId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys', 'lead'];
-/** Parts that carry pitch: two tracks with these playing at once can clash, so DJ intros and outros leave them out. */
-export const MUSICAL_PARTS: PartId[] = ['bass', 'keys', 'lead'];
+const FULL: PartId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys', 'lead', 'sample'];
+/**
+ * Parts that carry pitch: two tracks with these playing at once can clash, so DJ intros and outros leave them out.
+ * A sample counts: most are pitched, and a drum loop can go in a drums-only section by hand.
+ */
+export const MUSICAL_PARTS: PartId[] = ['bass', 'keys', 'lead', 'sample'];
 export const SECTION_BAR_OPTIONS = [4, 8, 16, 32, 64] as const;
 export const MAX_SECTIONS = 16;
 export const MAX_BARS = 256;
@@ -30,11 +33,11 @@ export const DJ_TOOL: Section[] = [
   { name: 'Intro', bars: 16, tracks: DRUMS_ONLY, purpose: 'Drums only, so the DJ can beatmatch and blend in over the last track.' },
   { name: 'Groove', bars: 16, tracks: ['kick', 'clap', 'snare', 'closedHat', 'openHat'], purpose: 'Adds the backbeat. Tells the crowd the new track has arrived.' },
   { name: 'Main', bars: 32, tracks: FULL, purpose: 'Everything in: bass, chords and the hook arrive. This is where the energy peaks.' },
-  { name: 'Break', bars: 8, tracks: ['clap', 'closedHat', 'openHat', 'bass', 'keys'], purpose: 'Kick drops out for tension, chords carry the mood. The return of the kick feels huge.' },
+  { name: 'Break', bars: 8, tracks: ['clap', 'closedHat', 'openHat', 'bass', 'keys', 'sample'], purpose: 'Kick drops out for tension, chords carry the mood. The return of the kick feels huge.' },
   {
     name: 'Build',
     bars: 8,
-    tracks: ['closedHat', 'openHat', 'keys'],
+    tracks: ['closedHat', 'openHat', 'keys', 'sample'],
     build: true,
     purpose: 'A snare roll that speeds up and a rising sweep: the crowd knows the drop is coming.',
   },

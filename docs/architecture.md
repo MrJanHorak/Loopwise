@@ -11,13 +11,16 @@ Loopwise is a static web app: Vite, React 19 and TypeScript, with zustand for st
   - mutes;
   - the arrangement sections;
   - the mixer (`src/project/mix.ts`) and the sound settings (`src/project/sound.ts`);
+  - the sampler settings (`src/project/sampler.ts`): which sample, its region, pitch and chop;
   - the mastering target.
 - **Saving.** The project is saved to `localStorage` under `loopwise-project` by zustand's `persist`, together with the open lesson and the DJ track folder.
-- **Old saves keep working.** `normalizeProject`, `normalizeMix` and `normalizeSound` repair anything saved by an older version or edited by hand. Missing fields get their defaults, so an old project sounds exactly as it did.
+- **Old saves keep working.** `normalizeProject`, `normalizeMix`, `normalizeSound` and `normalizeSampler` repair anything saved by an older version or edited by hand. Missing fields get their defaults, so an old project sounds exactly as it did. Projects saved before the sampler gain the Sample part in every section that has the chords, as new projects have it.
+- **Sample audio is kept apart.** Audio is too big for `localStorage`, so the sampler's audio lives in IndexedDB (`loopwise-samples`, `src/project/sampleStore.ts`), keyed by a SHA-256 of its bytes. The project only holds that id. On load, `ensureSample` in `src/ui/sampleLoader.ts` decodes it into the engine's sample bank. A project opened in a browser that doesn't have its sample says so and plays the rest.
 
 ## Audio engine (`src/engine/`)
 
-- **Voices (`voices.ts`):** every instrument is synthesized from oscillators and noise. There are no samples, so there are no sample licences. The sound settings shape each voice, and the defaults are the original sounds.
+- **Voices (`voices.ts`):** every instrument is synthesized from oscillators and noise, so the built-in sounds need no sample licences. The sound settings shape each voice, and the defaults are the original sounds.
+- **Sampler (`samples.ts`):** a bank of decoded buffers and the sample voice. Each hit plays its slice (or the whole region) at the set pitch, with 4 ms fades, and is cut off at the next hit on the Sample row. Live play and offline export read the same bank.
 - **Scheduling.** `schedule.ts` turns the pattern, notes and arrangement into timed events. `player.ts` plays them live with a look-ahead scheduler.
 - **Offline rendering.** `render.ts` renders the same events offline, in 2-bar chunks, with enough tail kept for the reverb to ring out. Because live play and export share one code path, what you hear is what you export.
 - **Mixer (`mixer.ts`).** One strip per part:
@@ -41,8 +44,8 @@ Loopwise is a static web app: Vite, React 19 and TypeScript, with zustand for st
   - The coach warns above 8 dB (`SQUASH_DB`).
   - With mastering off, exports are normalized to −1 dBTP.
 - **WAV (`wav.ts`).** 24-bit, 44.1 kHz, with ID3 tags (`id3.ts`: BPM, key, Camelot code, section times) and RIFF INFO.
-- **Stems (`stems.ts`, `zip.ts`).** One WAV per group, rendered solo with 6 dB of headroom, in a store-only ZIP.
-- **MIDI (`midi.ts`).** Drums on channel 10 using the General MIDI map, plus bass, keys and lead tracks.
+- **Stems (`stems.ts`, `zip.ts`).** One WAV per group, rendered solo with 6 dB of headroom, in a store-only ZIP. The Sample stem appears only when a sample is loaded.
+- **MIDI (`midi.ts`).** Drums on channel 10 using the General MIDI map, plus bass, keys and lead tracks, and a Sample track when a sample is loaded: slice 1 on C1 (note 36), slice 2 on C#1, and so on, the layout DAW samplers use for sliced samples.
 - **Rekordbox XML (`rekordbox.ts`).** Tempo, key, a beat grid, and memory and hot cues at each section.
 
 ## Code layout

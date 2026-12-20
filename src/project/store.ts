@@ -5,6 +5,7 @@ import { persist } from 'zustand/middleware';
 import type { MusicalKey } from '../music/keys';
 import { getStyle } from '../styles';
 import { LESSONS, type LessonMark } from '../lessons';
+import { normalizeSampler, type Sampler } from './sampler';
 import { isViewId, stageForStep, type ViewId } from '../ui/stages';
 import { flatMix, normalizeMix, type ChannelMix } from './mix';
 import { cloneSound, normalizeSound, type Instrument, type Sound } from './sound';
@@ -94,6 +95,9 @@ interface State {
   /** Kinds of file exported since the lesson started (djTool, loop, midi, stems, loopStems, rekordbox). Not saved. */
   exported: string[];
   noteExport: (kind: string) => void;
+  setSampler: (patch: Partial<Sampler>) => void;
+  /** Step to the next (or previous) slice on one step of a chopped sample. */
+  cycleSlice: (step: number, dir: 1 | -1) => void;
   setHighlight: (h: Highlight) => void;
   /** Sections the coach points at ("Show me" on an arrangement tip). */
   sectionHighlight: number[] | null;
@@ -160,6 +164,14 @@ export const useStore = create<State>()(
       setGuideOpen: (guideOpen) => set({ guideOpen }),
       exported: [],
       noteExport: (kind) => set((s) => (s.exported.includes(kind) ? {} : { exported: [...s.exported, kind] })),
+      setSampler: (patch) => set((s) => update(s, { sampler: normalizeSampler({ ...s.project.sampler, ...patch }) })),
+      cycleSlice: (step, dir) =>
+        set((s) => {
+          const sm = s.project.sampler;
+          const stepSlices = [...sm.stepSlices];
+          stepSlices[step] = (stepSlices[step] + dir + sm.slices) % sm.slices;
+          return update(s, { sampler: { ...sm, stepSlices } });
+        }),
       mixHighlight: null,
       eqHighlight: null,
       soundHighlight: null,

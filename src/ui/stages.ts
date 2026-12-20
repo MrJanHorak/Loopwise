@@ -30,7 +30,7 @@ const byTracks = (tracks: PartId[]): StageId => (tracks.length && tracks.every((
 
 /** Where "Show me" on a coach tip takes you. */
 export function stageForFinding(f: Finding): StageId {
-  if (f.sound) return 'sound';
+  if (f.sound || f.id === 'sampleEmpty') return 'sound';
   if (f.mix || f.eq) return 'mix';
   if (f.sections) return 'arrange';
   if (f.highlight?.length) return byTracks(f.highlight.map((h) => h.track));

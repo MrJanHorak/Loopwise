@@ -17,11 +17,13 @@ export const STEM_GROUPS: StemGroup[] = [
   { id: 'Bass', label: 'Bass', parts: ['bass'] },
   { id: 'Chords', label: 'Chords', parts: ['keys'] },
   { id: 'Melody', label: 'Melody', parts: ['lead'] },
+  { id: 'Sample', label: 'Sample', parts: ['sample'] },
   { id: 'FX', label: 'FX (build-ups)', parts: [], buildFx: true },
 ];
 
 const partSounds = (p: Project, id: PartId) =>
-  !p.mutes[id] && (id === 'keys' ? p.notes.length > 0 : id === 'lead' ? p.lead.length > 0 : hitSteps(p.pattern[id]).length > 0);
+  !p.mutes[id] &&
+  (id === 'keys' ? p.notes.length > 0 : id === 'lead' ? p.lead.length > 0 : hitSteps(p.pattern[id]).length > 0 && (id !== 'sample' || !!p.sampler.sampleId));
 
 /** Stem groups that would not be silent for this project and these sections. */
 export function stemsFor(p: Project, sections: Section[] | null): StemGroup[] {

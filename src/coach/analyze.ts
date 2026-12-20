@@ -60,7 +60,8 @@ const mixing = (p: Project) => !isFlatMix(p.mix);
 const MIX_FIX = 'Open the Mixer and change the highlighted channels.';
 /** Parts that actually make sound in this project (not muted, with hits or notes). */
 const sounding = (p: Project, id: PartId) =>
-  !p.mutes[id] && (id === 'keys' ? p.notes.length > 0 : id === 'lead' ? p.lead.length > 0 : hitSteps(p.pattern[id]).length > 0);
+  !p.mutes[id] &&
+  (id === 'keys' ? p.notes.length > 0 : id === 'lead' ? p.lead.length > 0 : hitSteps(p.pattern[id]).length > 0 && (id !== 'sample' || !!p.sampler.sampleId));
 
 /** Sound checks wait until the learner starts shaping sounds, like the mix checks. */
 const designing = (p: Project) => !isDefaultSound(p.sound);
@@ -355,6 +356,20 @@ export const RULES: Record<string, Rule> = {
       why: 'A build-up promises a drop. If the kick and bass do not come back right after it, the tension just fizzles out.',
       fix: 'Put a section with the kick and bass (or chords) straight after each build-up, or untick Build-up.',
       sections: bad,
+    };
+  },
+
+  /** Hits on the Sample row with nothing loaded play silence, which is confusing rather than wrong. */
+  sampleEmpty(p) {
+    const steps = hitSteps(p.pattern.sample);
+    if (!steps.length || p.sampler.sampleId || p.mutes.sample) return null;
+    return {
+      id: 'sampleEmpty',
+      severity: 2,
+      title: 'The Sample row has nothing to play',
+      why: 'The Sample row plays whatever is loaded in the sampler, and nothing is loaded yet, so these hits are silent.',
+      fix: 'In Sound, load a sample or resample your chords and melody, or clear the Sample row.',
+      highlight: [{ track: 'sample', steps }],
     };
   },
 

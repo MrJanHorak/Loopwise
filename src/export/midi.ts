@@ -2,6 +2,7 @@ import { DRUM_IDS, STEPS, type DrumVoice, type Project } from '../project/schema
 import { bassMidiAt, bassSteps, loopSteps } from '../engine/schedule';
 import { getStyle } from '../styles';
 import { camelot, shortKeyName, type MusicalKey } from '../music/keys';
+import { sampleSteps } from '../project/sampler';
 
 /**
  * Standard MIDI File (format 1) export: tempo/key track, drums on channel 10 (General MIDI
@@ -63,6 +64,9 @@ export function keySignature(key: MusicalKey): { sf: number; minor: boolean } {
   return { sf: SF[majorTonic], minor: key.mode === 'minor' };
 }
 
+/** The note that plays the first slice (C1); slice n plays this plus n. */
+export const SAMPLE_BASE_NOTE = 36;
+
 export function encodeMidi(p: Project, bars = 4): Uint8Array {
   const swingTicks = (step: number) => (step % 2 === 1 ? Math.round(p.swing * TICKS_PER_STEP) : 0);
   const endTick = bars * STEPS * TICKS_PER_STEP;
@@ -81,6 +85,8 @@ export function encodeMidi(p: Project, bars = 4): Uint8Array {
   const bass: MidiEvent[] = [];
   const keys: MidiEvent[] = [];
   const lead: MidiEvent[] = [];
+  const sample: MidiEvent[] = [];
+  const withSample = !!p.sampler.sampleId && !p.mutes.sample;
   for (let g = 0; g < bars * STEPS; g++) {
     const step = g % STEPS;
     const t = g * TICKS_PER_STEP + swingTicks(step);
@@ -90,6 +96,12 @@ export function encodeMidi(p: Project, bars = 4): Uint8Array {
     }
     const bv = p.pattern.bass[step];
     if (bv > 0 && !p.mutes.bass) note(bass, 0, bassMidiAt(p, g), bv, t, bassSteps(p.pattern.bass, step, maxBass) * TICKS_PER_STEP - 2);
+    // Sample hits as slice triggers from C1 up, the layout DAW samplers use when they slice a sample to MIDI.
+    const sv = p.pattern.sample[step];
+    if (sv > 0 && withSample) {
+      const slice = p.sampler.slices > 1 ? p.sampler.stepSlices[step] : 0;
+      note(sample, 3, SAMPLE_BASE_NOTE + slice, sv, t, sampleSteps(p.pattern.sample, step) * TICKS_PER_STEP - 2);
+    }
   }
   const ls = loopSteps(p);
   for (const [part, events, channel] of [
@@ -107,7 +119,8 @@ export function encodeMidi(p: Project, bars = 4): Uint8Array {
     }
   }
 
-  const header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, 5, (PPQ >> 8) & 0xff, PPQ & 0xff];
+  const tracks = withSample ? 6 : 5;
+  const header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, tracks, (PPQ >> 8) & 0xff, PPQ & 0xff];
   return Uint8Array.from([
     ...header,
     ...trackChunk('Tempo', tempo, endTick),
@@ -115,6 +128,7 @@ export function encodeMidi(p: Project, bars = 4): Uint8Array {
     ...trackChunk('Bass', bass, endTick),
     ...trackChunk('Keys', keys, endTick),
     ...trackChunk('Lead', lead, endTick),
+    ...(withSample ? trackChunk(`Sample: ${p.sampler.name}`.slice(0, 60), sample, endTick) : []),
   ]);
 }
 

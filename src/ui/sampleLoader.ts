@@ -1,3 +1,4 @@
+import { isPackId, PACK_PREFIX, packIdOf, packSound, renderPackSound, tuneToKey } from '../engine/pack';
 import { getSample, putSample } from '../engine/samples';
 import { renderLoop } from '../engine/render';
 import { encodeWav } from '../export/wav';
@@ -48,9 +49,27 @@ export async function resampleMusic(): Promise<void> {
   await adopt(bytes, `Resampled chords & melody (${project.harmonyBars} bar${project.harmonyBars > 1 ? 's' : ''} at ${project.bpm} BPM)`);
 }
 
+/** Load a sound from the built-in pack. Tonal sounds are tuned to the project's key. */
+export async function loadPackSound(packId: string): Promise<void> {
+  const sound = packSound(packId);
+  if (!sound) throw new Error('That sound is not in the pack.');
+  const id = PACK_PREFIX + packId;
+  if (!getSample(id)) putSample(id, await renderPackSound(sound));
+  const d = Math.round(getSample(id)!.duration * 1000) / 1000;
+  const pitch = sound.tonal ? tuneToKey(useStore.getState().project.key.tonic) : 0;
+  useStore.getState().setSampler({ sampleId: id, name: sound.name, duration: d, start: 0, end: d, slices: 1, stepSlices: inOrder(1), pitch });
+}
+
 /** Make sure the project's sample is decoded and in the bank. Returns false if this browser doesn't have it. */
 export async function ensureSample(id: string | null): Promise<boolean> {
   if (!id || getSample(id)) return true;
+  // Pack sounds are made in code, so every browser has them.
+  if (isPackId(id)) {
+    const sound = packSound(packIdOf(id));
+    if (!sound) return false;
+    putSample(id, await renderPackSound(sound));
+    return true;
+  }
   const stored = await loadSample(id).catch(() => undefined);
   if (!stored) return false;
   putSample(id, await decode(stored.bytes));

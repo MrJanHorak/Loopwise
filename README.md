@@ -23,7 +23,7 @@ Loopwise is a browser studio for people learning to make tracks that DJs can mix
 
 On a phone the stages are tabs along the bottom, and the guide is a sheet that always shows the next step.
 
-## What works today (v0.18)
+## What works today (v0.19)
 
 - **One stage at a time.** The studio is split into the stages of making a track: Beat, Chords & melody, Sound, Arrange, Mix, and Finish & export. Pick one from the list on the left. Play, tempo, swing, key and the coach score stay at the top. The current lesson step and the coach stay on the right while you work. Starting a lesson, pressing **Go to…** on a lesson step, or pressing **Show me** on a coach tip opens the right stage. Each stage shows how many coach tips point at it. Click the coach score to hide the guide and give the studio the full width. On a phone the stages are tabs along the bottom, and the guide is a sheet that always peeks out with your current lesson step or the coach's top tip.
 
@@ -50,7 +50,8 @@ On a phone the stages are tabs along the bottom, and the guide is a sheet that a
   - **Melody part:** switch the piano roll to Melody to write a hook on a bright lead synth. The chords show faintly behind, so you can aim for their notes.
 - **Step sequencer.** Kick, clap, snare, closed and open hats, and a sub bass / 808 that follows the project key (trap 808s ring longer). Click to add hits, right-click or Shift-click to change volume, click a track name to mute it, Space to play.
 - **Sound design.** Every synthesized instrument is editable: kick punch, tune, decay and click; snare tone, snap and decay; hat decay and brightness; bass wave, harmonics and cutoff; chord brightness and release; lead wave, attack, pluck, brightness and release. Presets per instrument, "Hear it", and a one-click "tune the kick to your key". Defaults are the original sounds.
-- **Sampler.** A Sample row in the step grid plays a sample: a file of your own (WAV, MP3 and the rest; it stays in this browser and is never uploaded) or a resample of your own chords and melody. Set the region and pitch, chop it into 2 to 16 slices, and choose which slice each step plays; each hit rings until the next, as on a hardware sampler. The Sample part has its own mixer channel, arrangement switch, stem and MIDI track (slices from C1 up).
+- **Sampler.** A Sample row in the step grid plays a sample: a sound from the built-in pack, a file of your own (WAV, MP3 and the rest; it stays in this browser and is never uploaded) or a resample of your own chords and melody. Set the region and pitch, chop it into 2 to 16 slices, and choose which slice each step plays; each hit rings until the next, as on a hardware sampler. The Sample part has its own mixer channel, arrangement switch, stem and MIDI track (slices from C1 up).
+- **Sound pack.** 55 one-shots made entirely in code, released as CC0, so they're free to use in your releases: kicks, snares, claps, hats, congas, cowbell, a log drum, an 808, stabs, an electric piano, risers, impacts, vinyl crackle and more. Pitched sounds load tuned to your key. A project only saves the sound's name, and the sound is rebuilt when you load it. See [the sound pack](docs/sound-pack.md).
 - **Mixer.** Every part has a fader, pan, low cut (Butterworth high-pass), reverb send, sidechain (dips on each kick) and a 3-band EQ: a low shelf at 120 Hz, a sweepable bell from 150 Hz to 6 kHz with buttons for where mud, boxiness, bite and click live, and a high shelf at 6 kHz (−12 to +6 dB: more room to cut than to boost). Click a part's name to open its EQ. It applies live and to every export; a flat mix sounds exactly like the raw instruments.
 - **Arrangement editor** (the Arrange stage). The DJ tool is made of sections you can rename, resize, reorder, duplicate and delete, each switching parts on or off. Tick *Build-up* on a section for a snare roll that speeds up and a rising noise sweep. "Hear the way in" renders the transition into any section.
 - **Coach.** Updates live with a score, your strengths and the top 3 fixes, each with a **Show me** button that opens the right stage and highlights the exact steps, mixer channel, EQ or sound. Its checks cover groove, harmony, melody and arrangement. Sound checks start once you shape a sound, and mix checks once you touch the mixer. Measured checks of balance, mud, brightness and loudness run on the rendered audio. It is style-aware, so a kick and bass hitting together is flagged in house but expected in hip-hop. [Every rule](docs/coach.md).
@@ -67,7 +68,7 @@ On a phone the stages are tabs along the bottom, and the guide is a sheet that a
   - **Chords in the arrangement:** they arrive in the Main section and carry the Break; the intro and outro stay drums-only for clean DJ mixing.
 - **MIDI export (4 bars).** Drums on channel 10 with the General MIDI drum map, plus separate bass, keys and lead tracks, with tempo, key signature and swing. Drag it into FL Studio, Ableton, Logic or Reaper to keep going.
 
-All built-in sounds are synthesized in code, so there are no sample licences to worry about. The sampler plays only what you load or resample yourself.
+All built-in sounds, the sound pack included, are synthesized in code, so there are no sample licences to worry about. If you load someone else's record into the sampler, it reminds you to clear the sample before you release.
 
 ## Run it
 
@@ -91,6 +92,6 @@ To refresh the screenshots, run the dev server on port 5183 (`npm run dev -- --p
 ## Roadmap
 
 1. **MVP (done):** everything in the first plan except MP3 export, which waits on a licence decision (the common encoders are LGPL).
-2. **Grow (in progress):** a library of CC0 samples to start from (the sampler itself is done).
+2. **Grow (done):** mixer, sound design, finishing, stems, MIDI, Rekordbox cues, nine styles, ear training, a sampler and a CC0 sound pack.
 3. **Public launch:** accounts and cloud saves, sharing, a Claude-powered coach chat, community challenges.
 4. **Pro:** analysis of tracks made elsewhere, Serato/Engine cue tags, a desktop app, collaboration.

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { isPackId, PACK, PACK_GROUPS, packIdOf, packSound, tuneToKey, type PackGroup } from '../engine/pack';
 import { getSample, onSamplesChanged, triggerSample } from '../engine/samples';
 import { inOrder, PITCH_RANGE, sliceBounds, SLICE_OPTIONS, type Sampler } from '../project/sampler';
 import { hitSteps, STEPS } from '../project/schema';
 import { useStore } from '../project/store';
-import { ensureSample, loadSampleFile, resampleMusic } from './sampleLoader';
+import { NOTE_NAMES } from '../music/keys';
+import { ensureSample, loadPackSound, loadSampleFile, resampleMusic } from './sampleLoader';
 import { player } from './usePlayer';
 
 const fmt = (s: number) => `${s.toFixed(2)} s`;
@@ -11,6 +13,41 @@ const fmt = (s: number) => `${s.toFixed(2)} s`;
 function hearSlice(buffer: AudioBuffer, s: Sampler, index: number | null) {
   const { offset, length } = index === null ? { offset: s.start, length: s.end - s.start } : sliceBounds(s, index);
   void player.audition((ctx, out, t) => triggerSample(ctx, out, buffer, t, 1, offset, length, s.pitch));
+}
+
+/** The built-in pack, by group. Picking a sound loads it and plays it. */
+function PackPicker({ busy, pick }: { busy: string | null; pick: (id: string) => void }) {
+  const [group, setGroup] = useState<PackGroup>('Drums');
+  const current = useStore((st) => st.project.sampler.sampleId);
+  return (
+    <details className="pack" open={!current}>
+      <summary>
+        <b>Loopwise sound pack</b> <span className="muted small">· {PACK.length} sounds made in code, free to use in your releases (CC0)</span>
+      </summary>
+      <div className="seg pack-groups" role="group" aria-label="Sound groups">
+        {PACK_GROUPS.map((g) => (
+          <button key={g} className={g === group ? 'on' : ''} aria-pressed={g === group} onClick={() => setGroup(g)}>
+            {g}
+          </button>
+        ))}
+      </div>
+      <div className="pack-sounds">
+        {PACK.filter((p) => p.group === group).map((p) => (
+          <button
+            key={p.id}
+            className={`pack-sound${current === `pack:${p.id}` ? ' on' : ''}`}
+            disabled={!!busy}
+            onClick={() => pick(p.id)}
+            title={p.tonal ? 'Tuned to your key when loaded' : undefined}
+          >
+            {p.name}
+            {p.tonal && <span className="pack-tonal" aria-label="(follows the key)"> ♪</span>}
+          </button>
+        ))}
+      </div>
+      {group === 'Tonal' && <p className="muted small">♪ Pitched sounds load tuned to your key. Put them on the Sample row and set Pitch to play other notes.</p>}
+    </details>
+  );
 }
 
 /** The whole sample, the region that plays, and where it is chopped. */
@@ -77,6 +114,16 @@ export function SamplerPanel() {
     }
   };
   const hits = hitSteps(row);
+  const tonic = useStore((st) => st.project.key.tonic);
+  const pack = isPackId(s.sampleId) ? packSound(packIdOf(s.sampleId)) : undefined;
+  const inKey = tuneToKey(tonic);
+  const pickPack = (id: string) =>
+    void act('pack', async () => {
+      await loadPackSound(id);
+      const st = useStore.getState().project.sampler;
+      const b = getSample(st.sampleId);
+      if (b) hearSlice(b, st, null);
+    });
 
   const sources = (
     <div className="sampler-sources">
@@ -111,10 +158,11 @@ export function SamplerPanel() {
         )}
       </div>
       <p className="muted small">
-        Plays a sample from the <b>Sample</b> row in Beat. Load a file (it stays in this browser and is never uploaded), or resample your own chords and
-        melody. <b>Chop</b> it into slices and choose which slice each step plays: the same notes in a new order become a new idea.
+        Plays a sample from the <b>Sample</b> row in Beat. Pick a sound from the pack, load a file (it stays in this browser and is never uploaded),
+        or resample your own chords and melody. <b>Chop</b> it into slices and choose which slice each step plays: the same notes in a new order become a new idea.
       </p>
       {sources}
+      <PackPicker busy={busy} pick={pickPack} />
       {error && <p className="warn-text">{error}</p>}
 
       {s.sampleId && !buffer && (
@@ -166,6 +214,11 @@ export function SamplerPanel() {
             <button className="small" onClick={() => hearSlice(buffer, s, null)}>
               ▶ Hear it
             </button>
+            {pack?.tonal && s.pitch !== inKey && (
+              <button className="small" onClick={() => setSampler({ pitch: inKey })} title="Move it to the key's root note">
+                Tune to {NOTE_NAMES[tonic]}
+              </button>
+            )}
           </div>
 
           {s.slices > 1 && (
@@ -207,6 +260,14 @@ export function SamplerPanel() {
                 </button>
               </p>
             </>
+          )}
+
+          {!pack && (
+            <p className="muted small clearance">
+              {s.name.startsWith('Resampled')
+                ? 'This is your own music, so it is yours to release.'
+                : "Sampling someone else's record? You need the rights holder's permission (a sample clearance) before you release a track that uses it. Your own recordings, resamples and the Loopwise pack are free to use."}
+            </p>
           )}
 
           {(hits.length === 0 || muted) && (

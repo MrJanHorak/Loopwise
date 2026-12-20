@@ -3,6 +3,7 @@ import { chordGroups, inKey, nameChord, soundingPitchClasses } from '../music/ch
 import { spell } from '../music/keys';
 import type { StyleGuide } from '../styles';
 import { hasKick, isDrop, isDrumsOnly, totalBars } from '../engine/arrangement';
+import { isFlatMix } from '../project/mix';
 
 /**
  * The coach reads the project itself (not just audio), so it can point at exact steps.
@@ -23,6 +24,8 @@ export interface Finding {
   highlight?: { track: PartId; steps: number[] }[];
   /** Arrangement sections (by index) to highlight when the learner presses "Show me". */
   sections?: number[];
+  /** Mixer channels to highlight when the learner presses "Show me". */
+  mix?: PartId[];
 }
 
 export interface Strength {
@@ -43,9 +46,115 @@ const stepList = (steps: number[]) => steps.map((s) => s + 1).join(', ');
 const label = (id: TrackId) => TRACKS.find((t) => t.id === id)?.label ?? id;
 const active = (p: Project, id: TrackId) => (p.mutes[id] ? [] : hitSteps(p.pattern[id]));
 
+/** Mix checks wait until the learner starts mixing: a flat mix is how every project begins. */
+const mixing = (p: Project) => !isFlatMix(p.mix);
+const MIX_FIX = 'Open the Mixer and change the highlighted channels.';
+/** Parts that actually make sound in this project (not muted, with hits or notes). */
+const sounding = (p: Project, id: PartId) =>
+  !p.mutes[id] && (id === 'keys' ? p.notes.length > 0 : id === 'lead' ? p.lead.length > 0 : hitSteps(p.pattern[id]).length > 0);
+
 const ARR_FIX = 'Edit it in "Make it DJ-ready" below: click the section, then switch parts on or off or change its length.';
 
 export const RULES: Record<string, Rule> = {
+  mixLowCentre(p) {
+    if (!mixing(p)) return null;
+    const off = (['kick', 'bass'] as const).filter((id) => sounding(p, id) && Math.abs(p.mix[id].pan) > 0.1);
+    if (!off.length) return null;
+    return {
+      id: 'mixLowCentre',
+      severity: 2,
+      title: `${off.map((id) => (id === 'kick' ? 'Kick' : 'Bass')).join(' and ')} panned off-centre`,
+      why: 'Club systems often play the low end in mono, and a DJ\'s booth monitor may be one speaker. Kick and bass belong dead centre, where both speakers push them together.',
+      fix: 'Set Pan to centre for the kick and bass. Pan hats or percussion instead if you want width. ' + MIX_FIX,
+      mix: [...off],
+    };
+  },
+
+  mixLowReverb(p) {
+    if (!mixing(p)) return null;
+    const wet = (['kick', 'bass'] as const).filter((id) => sounding(p, id) && p.mix[id].reverb > 0.1);
+    if (!wet.length) return null;
+    return {
+      id: 'mixLowReverb',
+      severity: 2,
+      title: 'Reverb on the kick or bass',
+      why: 'Reverb on low sounds smears them: the kick loses its punch and the bass turns into a rumble. Producers keep the low end dry and put space on the higher parts.',
+      fix: 'Turn Reverb down to zero on the kick and bass. Try it on the clap, chords or melody instead. ' + MIX_FIX,
+      mix: [...wet],
+    };
+  },
+
+  mixMud(p) {
+    if (!mixing(p)) return null;
+    if (!sounding(p, 'bass')) return null;
+    const muddy = (['keys', 'lead'] as const).filter((id) => sounding(p, id) && p.mix[id].lowCut < 100);
+    if (!muddy.length) return null;
+    return {
+      id: 'mixMud',
+      severity: 1,
+      title: `Low cut ${muddy.length > 1 ? 'chords and melody' : muddy[0] === 'keys' ? 'the chords' : 'the melody'} to make room for the bass`,
+      why: 'Chords and melodies carry low frequencies you barely notice on their own. Stacked on the bass they turn into mud. Cutting them below about 120 Hz leaves the low end to the kick and bass.',
+      fix: 'Set Low cut to 120 Hz or higher on the highlighted channels. ' + MIX_FIX,
+      mix: [...muddy],
+    };
+  },
+
+  mixSidechain(p, s) {
+    if (!mixing(p)) return null;
+    // Four-on-the-floor styles (house, techno) pump: everything ducks on the kick.
+    if ((s.kickSteps?.length ?? 0) < 4 || !sounding(p, 'kick')) return null;
+    const parts = (['bass', 'keys'] as const).filter((id) => sounding(p, id));
+    if (!parts.length || parts.some((id) => p.mix[id].duck > 0)) return null;
+    return {
+      id: 'mixSidechain',
+      severity: 1,
+      title: 'Try sidechain: let the kick push the rest out of the way',
+      why: `In ${s.name} the bass and chords dip for a moment every time the kick hits, then swell back. It makes room for the kick and gives the track its "pumping" bounce.`,
+      fix: 'Turn up Sidechain on the bass and chords (about 40-60% is a good start), then press Play. ' + MIX_FIX,
+      mix: [...parts],
+    };
+  },
+
+  mixBalance(p) {
+    if (!mixing(p)) return null;
+    const harsh = (['closedHat', 'openHat'] as const).filter((id) => sounding(p, id) && p.mix[id].level > 2);
+    const buried = (['keys', 'lead'] as const).filter((id) => sounding(p, id) && p.mix[id].level < -9);
+    const out: Finding[] = [];
+    if (harsh.length)
+      out.push({
+        id: 'mixHarsh',
+        severity: 2,
+        title: 'Hats are pushed too loud',
+        why: 'Hats sit where ears are most sensitive. Turned up, they sound harsh on a club system long before the rest feels loud.',
+        fix: 'Bring the hats back to 0 dB or below. ' + MIX_FIX,
+        mix: [...harsh],
+      });
+    if (buried.length)
+      out.push({
+        id: 'mixBuried',
+        severity: 2,
+        title: `The ${buried.includes('lead') ? 'melody' : 'chords'} ${buried.length > 1 ? 'and chords are' : 'is'} buried`,
+        why: 'If people can\'t hear the hook or the chords, they can\'t remember the track. The musical parts need to sit clearly on top of the drums.',
+        fix: 'Raise the highlighted faders until you can hear every note while the drums play, usually somewhere between -6 and 0 dB. ' + MIX_FIX,
+        mix: [...buried],
+      });
+    return out;
+  },
+
+  mixWash(p) {
+    if (!mixing(p)) return null;
+    const soaked = (Object.keys(p.mix) as PartId[]).filter((id) => sounding(p, id) && p.mix[id].reverb > 0.6);
+    if (soaked.length < 2) return null;
+    return {
+      id: 'mixWash',
+      severity: 1,
+      title: 'Too much reverb',
+      why: 'Lots of reverb on many parts makes everything sound far away and blurs the groove, especially in a big room that adds its own echo.',
+      fix: 'Keep heavy reverb for one or two parts and use a little (10-30%) on the rest. ' + MIX_FIX,
+      mix: soaked,
+    };
+  },
+
   arrPhrase(p) {
     const off = p.arrangement.flatMap((s, i) => (s.bars % 8 === 0 ? [] : [i]));
     if (off.length === 0) return null;
@@ -417,6 +526,10 @@ function strengths(p: Project, s: StyleGuide, findings: Finding[]): Strength[] {
     out.push({ id: 'bass', text: 'Bass and kick take turns: clean low end.' });
   if (s.kickBass === 'layer' && active(p, 'bass').some((x) => active(p, 'kick').includes(x)))
     out.push({ id: 'bass', text: 'Bass locks to the kick: one big low hit.' });
+  const panned = (['closedHat', 'openHat', 'clap', 'snare', 'lead'] as const).some((id) => sounding(p, id) && Math.abs(p.mix[id].pan) >= 0.2);
+  if (panned && mixing(p) && !has('mixLowCentre')) out.push({ id: 'mixWidth', text: 'Width from panned parts, with the low end in the centre.' });
+  if (mixing(p) && (['keys', 'lead'] as const).some((id) => sounding(p, id)) && !has('mixMud') && sounding(p, 'bass'))
+    out.push({ id: 'mixClean', text: 'Low cut keeps chords and melody out of the bass\'s way.' });
   if (!has('arrPhrase') && !has('arrIntro') && !has('arrOutro') && p.arrangement.length > 2)
     out.push({ id: 'arrDj', text: 'The arrangement is DJ-friendly: 8-bar phrases with drums-only ends.' });
   if (p.notes.length + p.lead.length > 0 && !has('outOfKey')) out.push({ id: 'inKey', text: 'Every chord and melody note is in the key.' });

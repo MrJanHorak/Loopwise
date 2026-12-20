@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../project/store';
-import { PART_IDS, type PartId } from '../project/schema';
+import { PART_IDS, PART_LABELS } from '../project/schema';
 import {
   cuePoints,
   describeSection,
@@ -15,16 +15,6 @@ import { barDuration } from '../engine/timing';
 import { renderArrangement } from '../engine/render';
 import { player } from './usePlayer';
 
-const PART_LABELS: Record<PartId, string> = {
-  kick: 'Kick',
-  clap: 'Clap',
-  snare: 'Snare',
-  closedHat: 'Closed hat',
-  openHat: 'Open hat',
-  bass: 'Bass',
-  keys: 'Chords',
-  lead: 'Melody',
-};
 
 /** The DJ tool's sections: a clickable strip plus an editor for the selected section. */
 export function ArrangementEditor() {

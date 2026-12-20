@@ -3,6 +3,7 @@ import { emptyPattern, hitSteps, newProject, patternFrom, type PartId, type Proj
 import { getStyle, HOUSE, RNB } from '../styles';
 import { chordGroups, diatonicChord, soundingPitchClasses } from '../music/chords';
 import { hasKick, isDrop, isDrumsOnly, totalBars, type Section } from '../engine/arrangement';
+import { flatMix } from '../project/mix';
 
 export interface LessonStep {
   title: string;
@@ -463,7 +464,82 @@ export const ARRANGE_LESSON_5: Lesson = {
   outro: 'That is a real DJ tool: a mixable intro, a break, a build-up, a drop and a clean outro, all on 8-bar phrases. Export it: the section start times go in the file\'s comment, so DJs can set cue points straight away.',
 };
 
-export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4, ARRANGE_LESSON_5];
+const findings = (p: Project) => analyze(p, getStyle(p.styleId)).findings.map((f) => f.id);
+const MIX_FINDINGS = ['mixLowCentre', 'mixLowReverb', 'mixMud', 'mixSidechain', 'mixHarsh', 'mixBuried', 'mixWash'];
+
+export const MIX_LESSON_7: Lesson = {
+  id: 'mix-7-muddy',
+  level: 7,
+  skill: 'Mixing',
+  title: 'Fix a muddy mix',
+  styleId: 'house',
+  summary: 'This house track has good parts but a bad mix: a wobbly, washed-out low end, harsh hats and a buried hook. Fix it one move at a time, the way engineers do.',
+  start: () => {
+    const p = ARRANGE_LESSON_5.start();
+    const mix = flatMix();
+    mix.bass = { ...mix.bass, pan: 0.6, reverb: 0.5 };
+    mix.kick = { ...mix.kick, reverb: 0.35 };
+    mix.closedHat = { ...mix.closedHat, level: 5 };
+    mix.lead = { ...mix.lead, level: -14 };
+    return { ...p, title: 'Muddy mix', arrangement: newProject().arrangement, mix };
+  },
+  steps: [
+    {
+      title: 'Low end in the middle',
+      instruction: 'In the Mixer, set the Bass pan back to centre (C). Double-click the slider to snap it.',
+      why: 'Many club systems play bass in mono, and a DJ booth monitor may be a single speaker. A panned bass gets weaker or vanishes there. Kick and bass always sit dead centre.',
+      hint: 'Press Play first, then move the slider: you will hear the bass jump into the middle.',
+      check: (p) => !findings(p).includes('mixLowCentre'),
+    },
+    {
+      title: 'Keep the low end dry',
+      instruction: 'Turn Reverb down to 0% on the Kick and the Bass.',
+      why: 'Reverb makes a sound ring on after it stops. On the kick and bass that blurs every hit into a rumble, and the punch is gone. Low end stays dry; space goes on higher sounds.',
+      hint: 'Listen to the kick while you turn its reverb down: it gets tighter and harder.',
+      check: (p) => !findings(p).includes('mixLowReverb'),
+    },
+    {
+      title: 'Cut the mud',
+      instruction: 'Set Low cut to 120 Hz or higher on Chords and Melody.',
+      why: 'Chords and leads carry low frequencies you do not need from them. On top of the bass, those pile up into "mud". A low cut (high-pass filter) removes them, so each part owns its own range.',
+      hint: 'Toggle the low cut on and off with the loop playing: the chords barely change on their own, but the bass gets clearer.',
+      check: (p) => !findings(p).includes('mixMud'),
+    },
+    {
+      title: 'Let the kick push: sidechain',
+      instruction: 'Turn up Sidechain on the Bass and Chords to about 40-60%.',
+      why: 'Every time the kick hits, the bass and chords now dip for a moment and swell back. The kick gets room to punch through, and the track gets the pumping feel of house and techno.',
+      hint: 'Try 100% on the chords for a moment to hear the pump clearly, then back it off.',
+      check: (p) => !findings(p).includes('mixSidechain') && p.mix.bass.duck >= 0.3,
+    },
+    {
+      title: 'Balance the levels',
+      instruction: 'Bring the Closed hat down to 0 dB or lower, and the Melody up to between −6 and 0 dB.',
+      why: 'Mixing is mostly about levels. Harsh hats tire ears on a loud system, and a hook nobody can hear is no hook. Aim for every part being clear while the kick stays the loudest thing.',
+      hint: 'Close your eyes and listen: can you hum the melody? Are the hats poking your ears?',
+      check: (p) => !findings(p).some((id) => id === 'mixHarsh' || id === 'mixBuried'),
+    },
+    {
+      title: 'Add space and width',
+      instruction: 'Give the Clap or Chords some reverb (15-40%), and pan the Closed hat a little left or right. Then clear every mix tip in the Coach.',
+      why: 'A little reverb on the clap and chords puts them in a room. Panning a hat spreads the groove across the speakers. The low end stays centred and dry, so the mix gets wide without getting weak.',
+      hint: 'Small moves: 20-30% pan is plenty for a hat.',
+      check: (p) =>
+        (['clap', 'keys'] as const).some((id) => p.mix[id].reverb >= 0.15) &&
+        (['closedHat', 'clap'] as const).some((id) => Math.abs(p.mix[id].pan) >= 0.2) &&
+        !findings(p).some((id) => MIX_FINDINGS.includes(id)),
+    },
+  ],
+  outro: 'Clean low end, a pumping sidechain, balanced levels and some space: that is the core of every mix. Export it and compare it with the muddy version in Check loudness: a clean mix can usually go louder before the limiter has to squash it.',
+};
+
+export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4, ARRANGE_LESSON_5, MIX_LESSON_7];
+
+/** Levels on the skill tree that have no lesson yet, shown as "coming soon" in the lesson list. */
+export const COMING_SOON = [
+  { level: 6, skill: 'Sound design', title: 'Shape your own sounds', summary: 'Envelopes, filters and layering: make the kick, bass and lead your own.' },
+  { level: 8, skill: 'Finishing', title: 'Match a reference track', summary: 'Loudness, true peak and A/B against a pro track: the last 10% that makes it club-ready.' },
+];
 
 /** Index of the first step not yet completed (steps must be done in order). */
 export function progress(lesson: Lesson, p: Project): number {

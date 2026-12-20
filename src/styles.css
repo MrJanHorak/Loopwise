@@ -242,3 +242,16 @@ details summary { cursor: pointer; color: var(--accent2); }
 .folder-field { margin-top: 0.6rem; }
 .folder-field input { width: 100%; max-width: 520px; font-family: ui-monospace, monospace; font-size: 0.8rem; }
 .folder-field em { font-style: normal; font-size: 0.78rem; }
+
+/* Mixer */
+.mix-table { display: flex; flex-direction: column; gap: 2px; overflow-x: auto; }
+.mix-row { display: grid; grid-template-columns: 68px repeat(2, minmax(0, 1fr)) 66px repeat(2, minmax(0, 1fr)); gap: 0.4rem; align-items: center; padding: 0.15rem 0.3rem; border-radius: 6px; min-width: 470px; }
+.mix-head { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.mix-row:not(.mix-head):hover { background: var(--panel2); }
+.mix-row.hl { box-shadow: inset 0 0 0 2px var(--bad); background: rgba(248, 113, 113, 0.08); }
+.mix-row.muted .mix-name { opacity: 0.45; text-decoration: line-through; }
+.mix-name { font-size: 0.8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mix-row select { font-size: 0.75rem; padding: 0.1rem 0.15rem; width: 100%; }
+.knob { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.knob input { flex: 1; min-width: 28px; width: 100%; accent-color: var(--accent); }
+.knob-val { font-size: 0.7rem; color: var(--muted); width: 3.9em; flex: none; text-align: right; font-variant-numeric: tabular-nums; }

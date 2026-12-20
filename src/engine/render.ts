@@ -1,5 +1,6 @@
 import { STEPS, type PartId, type Project } from '../project/schema';
-import { createMaster, scheduleStep } from './schedule';
+import { createMixer, scheduleStep } from './schedule';
+import { REVERB_SECONDS } from './mixer';
 import { buildRollSteps, triggerDrum, triggerRiser } from './voices';
 import { barDuration, stepDuration } from './timing';
 import type { Section } from './arrangement';
@@ -9,7 +10,7 @@ export const SAMPLE_RATE = 44100;
 /** Bars per offline render pass. Browsers slow down sharply when thousands of nodes are scheduled at once. */
 const CHUNK_BARS = 2;
 /** Extra time rendered after each chunk so ringing tails carry into the next chunk. */
-const TAIL_SECONDS = 1;
+const TAIL_SECONDS = REVERB_SECONDS + 0.2;
 
 /**
  * Render a DJ arrangement offline. The file length is exactly the arrangement, so the grid stays perfect.
@@ -42,15 +43,15 @@ export async function renderArrangement(
     const offset = Math.round(first * barLen * SAMPLE_RATE);
     const chunkLen = Math.min(length - offset, Math.round((n * barLen + TAIL_SECONDS) * SAMPLE_RATE));
     const ctx = new OfflineAudioContext(2, chunkLen, SAMPLE_RATE);
-    const { input } = createMaster(ctx);
+    const mixer = createMixer(ctx, project);
     for (let b = 0; b < n; b++) {
       // The global step keeps the chord loop in time across chunks.
-      for (let s = 0; s < STEPS; s++) scheduleStep(ctx, input, project, (first + b) * STEPS + s, (b * STEPS + s) * sd, barTracks[first + b]);
+      for (let s = 0; s < STEPS; s++) scheduleStep(ctx, mixer, project, (first + b) * STEPS + s, (b * STEPS + s) * sd, barTracks[first + b]);
       const build = barBuild[first + b];
       if (build) {
         const t0 = b * STEPS * sd;
-        triggerRiser(ctx, input, t0, barLen, build.from, build.to);
-        for (const h of buildRollSteps(build.from, build.to)) triggerDrum(ctx, input, 'snare', t0 + h.step * sd, h.velocity);
+        triggerRiser(ctx, mixer.out, t0, barLen, build.from, build.to);
+        for (const h of buildRollSteps(build.from, build.to)) triggerDrum(ctx, mixer.input('snare'), 'snare', t0 + h.step * sd, h.velocity);
       }
     }
     const chunk = await ctx.startRendering();
@@ -71,10 +72,10 @@ export async function renderArrangement(
 export async function renderLoop(project: Project, bars: number): Promise<AudioBuffer> {
   const loopLen = Math.round(bars * barDuration(project.bpm) * SAMPLE_RATE);
   const ctx = new OfflineAudioContext(2, loopLen * 2, SAMPLE_RATE);
-  const { input } = createMaster(ctx);
+  const mixer = createMixer(ctx, project);
   const sd = stepDuration(project.bpm);
   for (let i = 0; i < bars * 2 * STEPS; i++) {
-    scheduleStep(ctx, input, project, i, i * sd);
+    scheduleStep(ctx, mixer, project, i, i * sd);
   }
   const full = await ctx.startRendering();
   const out = new AudioBuffer({ numberOfChannels: 2, length: loopLen, sampleRate: SAMPLE_RATE });

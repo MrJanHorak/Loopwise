@@ -4,6 +4,7 @@ import { lowestSoundingPitch } from '../music/chords';
 import { triggerBass, triggerDrum, triggerKeys, triggerLead } from './voices';
 import { stepDuration, swingOffset } from './timing';
 import { getStyle } from '../styles';
+import { Mixer } from './mixer';
 
 /** The bass plays a pitch class in the octave that lands between ~41 and ~82 Hz (MIDI 29-40). */
 export function bassMidiForPc(pitchClass: number): number {
@@ -60,7 +61,7 @@ export function bassSteps(row: number[], step: number, maxSteps = 2): number {
  */
 export function scheduleStep(
   ctx: BaseAudioContext,
-  out: AudioNode,
+  mixer: Mixer,
   project: Project,
   globalStep: number,
   time: number,
@@ -71,25 +72,34 @@ export function scheduleStep(
   const on = (id: PartId) => !project.mutes[id] && (!allowed || allowed.has(id));
   for (const id of DRUM_IDS) {
     const v = project.pattern[id][step];
-    if (v > 0 && on(id)) triggerDrum(ctx, out, id, t, v);
+    if (v > 0 && on(id)) {
+      triggerDrum(ctx, mixer.input(id), id, t, v);
+      // Sidechain: everything set to duck dips on the kick and swells back over about half a beat.
+      if (id === 'kick') mixer.duckAt(t, stepDuration(project.bpm) * 2.2);
+    }
   }
   const bv = project.pattern.bass[step];
   if (bv > 0 && on('bass')) {
     const len = bassLength(project.pattern.bass, step, project.bpm, getStyle(project.styleId).bassMaxSteps);
-    triggerBass(ctx, out, t, bv, bassFrequencyAt(project, globalStep), len);
+    triggerBass(ctx, mixer.input('bass'), t, bv, bassFrequencyAt(project, globalStep), len);
   }
   const ls = globalStep % loopSteps(project);
   const sd = stepDuration(project.bpm);
   if (on('keys')) {
     for (const n of project.notes) {
-      if (n.step === ls) triggerKeys(ctx, out, t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.98);
+      if (n.step === ls) triggerKeys(ctx, mixer.input('keys'), t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.98);
     }
   }
   if (on('lead')) {
     for (const n of project.lead) {
-      if (n.step === ls) triggerLead(ctx, out, t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.9);
+      if (n.step === ls) triggerLead(ctx, mixer.input('lead'), t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.9);
     }
   }
+}
+
+/** Master chain plus the mixer in front of it. */
+export function createMixer(ctx: BaseAudioContext, project: Project): Mixer {
+  return new Mixer(ctx, createMaster(ctx).input, project.mix);
 }
 
 /** Master chain: gain staging into a gentle compressor so hits never clip the output. */

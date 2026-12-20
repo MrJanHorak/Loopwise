@@ -52,6 +52,8 @@ interface State {
   /** Add one piano-roll note (replacing any note that starts at the same step and pitch). */
   addNote: (note: Note, part?: NotePart) => void;
   removeNote: (step: number, pitch: number, part?: NotePart) => void;
+  /** Take some notes out and put others in, in one undoable change (used for drag-moves and resizes). */
+  replaceNotes: (part: NotePart, remove: { step: number; pitch: number }[], add: Note[]) => void;
   /** Put a chord at a step, replacing whatever started there. */
   stampChord: (step: number, pitches: number[], length: number) => void;
   setHarmonyBars: (bars: number) => void;
@@ -64,6 +66,9 @@ interface State {
   setHighlight: (h: Highlight) => void;
   /** Sections the coach points at ("Show me" on an arrangement tip). */
   sectionHighlight: number[] | null;
+  /** Folder the learner keeps exported WAVs in, for the Rekordbox XML. A setting, not part of the project. */
+  trackFolder: string;
+  setTrackFolder: (folder: string) => void;
   setSectionHighlight: (sections: number[] | null) => void;
   /** Change one section. Returns false if it would make the track longer than MAX_BARS. */
   updateSection: (index: number, patch: Partial<Section>) => boolean;
@@ -85,6 +90,7 @@ export const useStore = create<State>()(
       lessonId: null,
       highlight: null,
       sectionHighlight: null,
+      trackFolder: '',
 
       setCell: (track, step, value) =>
         set((s) => {
@@ -143,6 +149,17 @@ export const useStore = create<State>()(
             lead: trimNotes(s.project.lead, bars * STEPS),
           }),
         ),
+      replaceNotes: (part, remove, add) =>
+        set((s) => {
+          const field = part === 'keys' ? 'notes' : 'lead';
+          const loop = s.project.harmonyBars * STEPS;
+          const gone = new Set([...remove, ...add].map((n) => `${n.step}:${n.pitch}`));
+          const kept = s.project[field].filter((n) => !gone.has(`${n.step}:${n.pitch}`));
+          const added = add
+            .filter((n) => n.step >= 0 && n.step < loop && n.pitch >= 24 && n.pitch <= 96)
+            .map((n) => ({ ...n, length: Math.max(1, Math.min(n.length, loop - n.step)) }));
+          return update(s, { [field]: [...kept, ...added] });
+        }),
       setMasterTarget: (masterTarget) => set((s) => update(s, { masterTarget })),
       clearNotes: (part = 'keys') => set((s) => update(s, part === 'keys' ? { notes: [] } : { lead: [] })),
       clearPattern: () => set((s) => ({ ...update(s, { pattern: emptyPattern() }), highlight: null })),
@@ -174,6 +191,7 @@ export const useStore = create<State>()(
       exitLesson: () => set({ lessonId: null, highlight: null, sectionHighlight: null }),
       setHighlight: (highlight) => set({ highlight }),
       setSectionHighlight: (sectionHighlight) => set({ sectionHighlight }),
+      setTrackFolder: (trackFolder) => set({ trackFolder: trackFolder.slice(0, 500) }),
 
       updateSection: (index, patch) => {
         const arr = get().project.arrangement;
@@ -219,13 +237,14 @@ export const useStore = create<State>()(
     {
       name: 'loopwise-project',
       version: 2,
-      partialize: (s) => ({ project: s.project, lessonId: s.lessonId }),
+      partialize: (s) => ({ project: s.project, lessonId: s.lessonId, trackFolder: s.trackFolder }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<State>;
         return {
           ...current,
           project: normalizeProject(p.project),
           lessonId: typeof p.lessonId === 'string' && LESSONS.some((l) => l.id === p.lessonId) ? p.lessonId : null,
+          trackFolder: typeof p.trackFolder === 'string' ? p.trackFolder : '',
         };
       },
     },

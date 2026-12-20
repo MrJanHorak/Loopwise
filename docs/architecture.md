@@ -21,6 +21,7 @@ Loopwise is a static web app: Vite, React 19 and TypeScript, with zustand for st
 
 - **Voices (`voices.ts`):** every instrument is synthesized from oscillators and noise, so the built-in sounds need no sample licences. The sound settings shape each voice, and the defaults are the original sounds.
 - **Sampler (`samples.ts`):** a bank of decoded buffers and the sample voice. Each hit plays its slice (or the whole region) at the set pitch, with 4 ms fades, and is cut off at the next hit on the Sample row. Live play and offline export read the same bank.
+- **Sound pack (`pack.ts`):** 55 one-shots, each a short Web Audio recipe rendered offline with seeded noise. A project stores only `pack:<id>`, and `ensureSample` renders the sound again on load, so pack sounds never touch IndexedDB. See [the sound pack](sound-pack.md).
 - **Scheduling.** `schedule.ts` turns the pattern, notes and arrangement into timed events. `player.ts` plays them live with a look-ahead scheduler.
 - **Offline rendering.** `render.ts` renders the same events offline, in 2-bar chunks, with enough tail kept for the reverb to ring out. Because live play and export share one code path, what you hear is what you export.
 - **Mixer (`mixer.ts`).** One strip per part:

@@ -166,13 +166,14 @@ button.link:hover:not(:disabled) { color: var(--text); }
     flex-direction: row; gap: 0; padding: 0 0.25rem env(safe-area-inset-bottom); overflow-x: auto;
     background: var(--panel); border-top: 1px solid var(--line); scrollbar-width: none;
   }
-  .stage-group { flex-direction: row; gap: 0; }
+  .stage-group { flex-direction: row; gap: 0; flex: 6 1 auto; }
+  .stage-group + .stage-group { flex-grow: 2; }
   .stage-group + .stage-group { border-left: 1px solid var(--line); margin-left: 0.25rem; padding-left: 0.25rem; }
   .stage-heading, .stage-hint, .stage-label { display: none; }
-  .stage { flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; min-width: 3.4rem; padding: 0.3rem 0.35rem; border: none; border-radius: 10px; }
+  .stage { flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; min-width: 2.75rem; padding: 0.3rem 0.1rem; border: none; border-radius: 10px; }
   .stage.on { background: var(--panel2); color: var(--accent); }
   .stage-icon { display: block; position: relative; font-size: 1.1rem; line-height: 1.2; }
-  .stage-short { display: block; font-size: 0.7rem; }
+  .stage-short { display: block; font-size: 0.68rem; }
   .stage-dot { display: block; position: absolute; top: 0; right: -0.45rem; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
 
   .rail, .rail[hidden] {

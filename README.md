@@ -4,9 +4,9 @@
 
 Loopwise is a browser studio for people learning to make tracks that DJs can mix: house, hip-hop, R&B, techno, garage and more. It teaches each style hands-on, coaches you on *your* project (down to the exact step), and exports files that drop straight into Rekordbox, Serato, Traktor or Mixxx with BPM and key already tagged.
 
-## What works today (v0.9)
+## What works today (v0.10)
 
-- **Four Style Guides:** House, Boom bap, Trap and R&B. Each covers tempo, drums, swing and bass with the *why* behind every choice, plus an example loop and listening homework. Switch style at any time; the coach re-judges your beat against the new recipe.
+- **Eight Style Guides:** House, Techno, UK garage, Drum & bass, Amapiano, Boom bap, Trap and R&B (Afrobeats is next). Each covers tempo, drums, swing and bass with the *why* behind every choice, plus an example loop and listening homework. Some bring a signature sound with their example (a punchy techno kick, a log-drum bass for amapiano). Switch style at any time; the coach re-judges your beat against the new recipe, including each style's signature groove: off-beat hats in techno, the skipping 2-step kick in garage, kick and snare taking turns in drum & bass, a syncopated log drum in amapiano.
 - **Nine lessons, one for every level from 1 to 8:**
   - *Your first house groove* (Level 1): four-on-the-floor, backbeat, off-beat hats, tempo, a bass that dodges the kick, dynamics.
   - *Trap: half-time and the 808* (Level 1): half-time clap, busy hats, accents, an 808 locked to the kick.
@@ -58,7 +58,7 @@ npm run build    # type-check + production build
 src/engine/    Web Audio voices, scheduler, live player, offline renderer, DJ arrangement
 src/project/   versioned project schema + zustand store (saved to localStorage)
 src/music/     keys, Camelot wheel, scales, diatonic chords and chord naming
-src/styles/    genre Style Guides (house now; more listed as coming soon)
+src/styles/    genre Style Guides: recipes, example loops and signature groove checks
 src/lessons/   lesson definitions with per-step checks
 src/coach/     rule-based coach: pure (project, style) -> findings
 src/export/    WAV encoder, ID3 writer, MIDI file writer, DJ export naming/tags
@@ -69,6 +69,6 @@ tests/         vitest unit tests
 ## Roadmap
 
 1. **MVP (in progress):** MP3 export (needs a licence decision: the common encoders are LGPL), note editing in the piano roll (drag and resize), a mastering lesson (level 8).
-2. **Grow (in progress):** EQ, a level 9 lesson on finishing in a DAW, a CC0 sample library, more genres, ear training.
+2. **Grow (in progress):** EQ, a level 9 lesson on finishing in a DAW, Afrobeats and lessons for the new genres, a CC0 sample library, ear training.
 3. **Public launch:** accounts and cloud saves, sharing, a Claude-powered coach chat, community challenges.
 4. **Pro:** analysis of tracks made elsewhere, Serato/Engine cue tags, a desktop app, collaboration.

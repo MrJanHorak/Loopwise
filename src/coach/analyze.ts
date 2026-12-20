@@ -417,6 +417,18 @@ export const RULES: Record<string, Rule> = {
     return null;
   },
 
+  /** The grooves that define a style beyond kick, backbeat and swing (2-step's skipping kick, a syncopated log drum…). */
+  signature(p, s) {
+    if (!s.signatures || active(p, 'kick').length === 0) return null;
+    // Muted parts don't count: judge what the learner actually hears.
+    const heard = Object.fromEntries(Object.entries(p.pattern).map(([id, row]) => [id, p.mutes[id as TrackId] ? row.map(() => 0) : row])) as Project['pattern'];
+    return s.signatures.flatMap((sig) => {
+      const steps = sig.broken(heard);
+      if (!steps) return [];
+      return [{ id: `sig-${sig.id}`, severity: sig.severity, title: sig.title, why: sig.why, fix: sig.fix, highlight: [{ track: sig.track, steps }] }];
+    });
+  },
+
   noHats(p) {
     if (active(p, 'kick').length === 0) return null;
     if (active(p, 'closedHat').length + active(p, 'openHat').length > 0) return null;
@@ -578,8 +590,8 @@ export const RULES: Record<string, Rule> = {
     };
   },
 
-  oneChord(p) {
-    if (p.harmonyBars < 2) return null;
+  oneChord(p, s) {
+    if (p.harmonyBars < 2 || s.harmony?.staticOk) return null;
     const chords = chordGroups(p.notes).filter((g) => g.pitches.length >= 3);
     if (chords.length < 2) return null;
     if (new Set(chords.map((g) => nameChord(g.pitches, p.key))).size > 1) return null;
@@ -593,11 +605,11 @@ export const RULES: Record<string, Rule> = {
     };
   },
 
-  busy(p) {
+  busy(p, s) {
     const out: Finding[] = [];
     for (const id of ['kick', 'clap', 'snare', 'bass'] as const) {
       const n = active(p, id).length;
-      if (n > 10) {
+      if (n > (s.maxHits?.[id] ?? 10)) {
         out.push({
           id: `busy-${id}`,
           severity: 1,
@@ -654,7 +666,7 @@ export function analyze(project: Project, style: StyleGuide, measured?: FinishRe
     if (Array.isArray(r)) findings.push(...r);
     else if (r) findings.push(r);
   }
-  if (measured && !findings.some((f) => f.id === 'empty')) findings.push(...finishFindings(measured, project, findings));
+  if (measured && !findings.some((f) => f.id === 'empty')) findings.push(...finishFindings(measured, project, findings, style));
   findings.sort((a, b) => b.severity - a.severity);
   const penalty = findings.reduce((n, f) => n + WEIGHT[f.severity], 0);
   return {

@@ -6,7 +6,7 @@ import { ArrangementEditor } from './ArrangementEditor';
 import { barDuration } from '../engine/timing';
 import { renderArrangement, renderLoop } from '../engine/render';
 import { encodeExport, exportFileName, finishAudio, type ExportKind } from '../export/djExport';
-import { MASTER_PRESETS } from '../export/master';
+import { MASTER_PRESETS, SQUASH_DB } from '../export/master';
 import { isAbsoluteFolder, rekordboxFileName, rekordboxXml } from '../export/rekordbox';
 import { STEM_GAIN_DB, stemFileName, stemsFor, stemsZipName } from '../export/stems';
 import { zipStore } from '../export/zip';
@@ -192,9 +192,9 @@ export function ExportPanel() {
             LUFS measures how loud a track <em>feels</em>, not just its peaks. It is how streaming services and DJs compare tracks.
           </p>
           {project.masterTarget !== null && loud && (
-            <p className={`small ${reduction > 6 ? 'warn-text' : 'muted'}`}>
+            <p className={`small ${reduction > SQUASH_DB ? 'warn-text' : 'muted'}`}>
               The limiter turned the loudest moments down by up to {reduction.toFixed(1)} dB.{' '}
-              {reduction > 6
+              {reduction > SQUASH_DB
                 ? 'That is a lot: the kick may lose punch. Try a lower target, or make the loudest parts quieter in the mix.'
                 : 'That is gentle, so your drums keep their punch.'}
             </p>

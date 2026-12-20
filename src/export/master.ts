@@ -25,10 +25,16 @@ export interface MasterOptions {
  */
 export const MAX_REDUCTION_DB = 9;
 
+/**
+ * Limiting past this starts to take the snap off the drums, so the coach warns. Drum-led styles (trap,
+ * boom bap, techno) need 6-7 dB to reach -11 LUFS, which is normal; Club (-9) on a full mix needs 8+.
+ */
+export const SQUASH_DB = 8;
+
 export interface MasterResult {
   pcm: PcmSource;
   lufs: number;
-  /** The most the limiter turned down any moment, in dB. Over ~6 dB starts to sound squashed. */
+  /** The most the limiter turned down any moment, in dB. Over SQUASH_DB starts to sound squashed. */
   maxReductionDb: number;
   /** Highest peak including between samples, dBTP. Never above the ceiling. */
   truePeakDb: number;

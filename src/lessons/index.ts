@@ -7,6 +7,7 @@ import { flatMix } from '../project/mix';
 import { cloneSound } from '../project/sound';
 import { pitchClassOf } from '../coach/analyze';
 import { finishFindings, type FinishReport } from '../coach/finish';
+import { SQUASH_DB } from '../export/master';
 
 export interface LessonStep {
   title: string;
@@ -615,7 +616,7 @@ export const MIX_LESSON_7: Lesson = {
   outro: 'Clean low end, a pumping sidechain, balanced levels and some space: that is the core of every mix. Export it and compare it with the muddy version in Check loudness: a clean mix can usually go louder before the limiter has to squash it.',
 };
 
-const measuredIds = (p: Project, r: FinishReport | null) => (r ? finishFindings(r, p, []).map((f) => f.id) : null);
+const measuredIds = (p: Project, r: FinishReport | null) => (r ? finishFindings(r, p, [], getStyle(p.styleId)).map((f) => f.id) : null);
 
 export const FINISH_LESSON_8: Lesson = {
   id: 'finish-8-reference',
@@ -646,7 +647,7 @@ export const FINISH_LESSON_8: Lesson = {
       title: 'Fill out the low end',
       instruction: 'The coach says the low end is thin. Raise the kick and bass faders in the Mixer, then measure again.',
       why: 'In dance music the sub carries more energy than anything else: it is what moves people on a club system. On laptop speakers you can barely hear it, which is why tracks made on laptops often come out thin.',
-      hint: 'Try putting both back near 0 dB. Watch the Sub bar grow.',
+      hint: 'Try putting both back near 0 dB. Watch the Sub and Bass bars grow.',
       check: (p, c) => { const ids = measuredIds(p, c.finish); return !!ids && !ids.includes('finishThin'); },
     },
     {
@@ -665,10 +666,10 @@ export const FINISH_LESSON_8: Lesson = {
     },
     {
       title: 'Loud, but not squashed',
-      instruction: 'Mastering is off, so the track is quieter than club records. Pick a Mastering target and measure. Aim for −12 LUFS or louder with no more than 6 dB of limiting.',
+      instruction: 'Mastering is off, so the track is quieter than club records. Pick a Mastering target and measure. Aim for −12 LUFS or louder with no more than 8 dB of limiting.',
       why: 'A limiter turns the loudest moments down so the whole track can be turned up. A little is invisible. Too much flattens every kick, and a DJ can always turn a track up but can never undo squashing.',
       hint: 'Try Club (−9) and look at the limiter number. Then compare with Balanced (−11).',
-      check: (p, c) => !!c.finish && c.finish.masterTarget !== null && c.finish.lufs >= -12 && c.finish.targetReached && c.finish.maxReductionDb <= 6 && p.masterTarget !== null,
+      check: (p, c) => !!c.finish && c.finish.masterTarget !== null && c.finish.lufs >= -12 && c.finish.targetReached && c.finish.maxReductionDb <= SQUASH_DB && p.masterTarget !== null,
     },
     {
       title: 'Compare with a reference',

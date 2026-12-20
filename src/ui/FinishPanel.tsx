@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useFreshFinish, useStore } from '../project/store';
-import { MASTER_PRESETS } from '../export/master';
+import { MASTER_PRESETS, SQUASH_DB } from '../export/master';
 import { describeLoudness } from '../coach/loudness';
 import { BANDS, loudestWindow, measureMix, type MixMeasurement } from '../coach/spectrum';
 import { finishKey } from '../coach/finish';
@@ -172,12 +172,12 @@ export function FinishPanel() {
             </div>
             <p className="muted small">{loud ? loud.advice : 'Nothing to measure yet. Add some hits first.'}</p>
             {report.masterTarget !== null && loud && (
-              <p className={`small ${report.maxReductionDb > 6 || !report.targetReached ? 'warn-text' : 'muted'}`}>
+              <p className={`small ${report.maxReductionDb > SQUASH_DB || !report.targetReached ? 'warn-text' : 'muted'}`}>
                 {report.targetReached
                   ? `The limiter turned the loudest moments down by up to ${report.maxReductionDb.toFixed(1)} dB. `
                   : `Mastering stopped at ${report.lufs.toFixed(1)} LUFS, short of ${report.masterTarget}: getting there needed more than 9 dB of limiting. `}
-                {report.maxReductionDb > 6 || !report.targetReached
-                  ? 'The drums lose punch past about 6 dB.'
+                {report.maxReductionDb > SQUASH_DB || !report.targetReached
+                  ? `The drums lose punch past about ${SQUASH_DB} dB.`
                   : 'That is gentle, so your drums keep their punch.'}
               </p>
             )}

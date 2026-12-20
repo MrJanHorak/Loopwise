@@ -7,7 +7,7 @@ Loopwise is a browser studio for people learning to make tracks that DJs can mix
 ## What works today (v0.12)
 
 - **Eight Style Guides:** House, Techno, UK garage, Drum & bass, Amapiano, Boom bap, Trap and R&B (Afrobeats is next). Each covers tempo, drums, swing and bass with the *why* behind every choice, plus an example loop and listening homework. Some bring a signature sound with their example (a punchy techno kick, a log-drum bass for amapiano). Switch style at any time; the coach re-judges your beat against the new recipe, including each style's signature groove: off-beat hats in techno, the skipping 2-step kick in garage, kick and snare taking turns in drum & bass, a syncopated log drum in amapiano.
-- **Fourteen lessons, covering every level from 1 to 8, with one for every style except R&B's own beat:**
+- **Fourteen lessons, covering every level from 1 to 8, with at least one for every style:**
   - *Your first house groove* (Level 1): four-on-the-floor, backbeat, off-beat hats, tempo, a bass that dodges the kick, dynamics.
   - *Trap: half-time and the 808* (Level 1): half-time clap, busy hats, accents, an 808 locked to the kick.
   - *Techno: the rolling drive* (Level 1): a kick that never stops, the off-beat open hat, a rolling bassline after every kick, quiet 16th hats, a punchy kick sound.

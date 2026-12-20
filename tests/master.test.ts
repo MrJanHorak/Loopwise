@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { masterAudio } from '../src/export/master';
+import { masterAudio, MAX_REDUCTION_DB } from '../src/export/master';
+import { truePeak } from '../src/coach/spectrum';
 import { integratedLoudness } from '../src/coach/loudness';
 import type { PcmSource } from '../src/export/wav';
 import { finishAudio } from '../src/export/djExport';
@@ -31,11 +32,33 @@ describe('mastering limiter', () => {
     const src = beat(6);
     expect(integratedLoudness(src)).toBeLessThan(-14);
     for (const target of [-14, -11, -9]) {
-      const r = masterAudio(src, { targetLufs: target, ceilingDb: -1 });
+      const r = masterAudio(src, { targetLufs: target, ceilingDb: -1, maxReductionDb: 12 });
       expect(r.lufs).toBeGreaterThan(target - 0.5);
       expect(r.lufs).toBeLessThan(target + 0.5);
       expect(peakDb(r.pcm)).toBeLessThanOrEqual(-1 + 1e-4);
+      expect(truePeak(r.pcm).truePeakDb).toBeLessThanOrEqual(-1 + 1e-3);
+      expect(r.targetReached).toBe(true);
     }
+  });
+
+  it('stops short of the target rather than crush a sparse beat', () => {
+    // This beat needs about 10 dB of limiting to reach -9 LUFS.
+    const r = masterAudio(beat(6), { targetLufs: -9, ceilingDb: -1 });
+    expect(r.targetReached).toBe(false);
+    expect(r.maxReductionDb).toBeLessThanOrEqual(MAX_REDUCTION_DB + 0.1);
+    expect(r.lufs).toBeLessThan(-9.5);
+    expect(r.lufs).toBeGreaterThan(-11);
+  });
+
+  it('keeps true peaks under the ceiling, not just samples', () => {
+    // A quarter-sample-rate tone sampled at 45 degrees: samples read 3 dB under the real peak.
+    const n = FS;
+    const d = Float32Array.from({ length: n }, (_, i) => 0.9 * Math.sin((Math.PI / 2) * i + Math.PI / 4));
+    const src: PcmSource = { numberOfChannels: 1, sampleRate: FS, length: n, getChannelData: () => d };
+    const off = finishAudio(src, newProject({ masterTarget: null }));
+    expect(off.truePeakDb).toBeCloseTo(-1, 2);
+    expect(truePeak(off.pcm).truePeakDb).toBeLessThanOrEqual(-1 + 1e-3);
+    expect(peakDb(off.pcm)).toBeCloseTo(-4, 0);
   });
 
   it('reports how hard it had to work', () => {
@@ -57,9 +80,9 @@ describe('mastering limiter', () => {
 
   it('is used by exports unless mastering is off', () => {
     expect(newProject().masterTarget).toBe(-11);
-    const on = finishAudio(beat(4), newProject({ masterTarget: -9 }));
+    const on = finishAudio(beat(4), newProject({ masterTarget: -11 }));
     expect(on.mastered).toBe(true);
-    expect(on.lufs).toBeCloseTo(-9, 0);
+    expect(on.lufs).toBeCloseTo(-11, 0);
     const off = finishAudio(beat(4), newProject({ masterTarget: null }));
     expect(off.mastered).toBe(false);
     expect(off.maxReductionDb).toBe(0);

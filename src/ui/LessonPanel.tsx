@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import { COMING_SOON, LESSONS, progress } from '../lessons';
+import { COMING_SOON, LESSONS, progress, type LessonContext } from '../lessons';
+import { finishKey } from '../coach/finish';
 import { useStore } from '../project/store';
 import { hitSteps, TRACK_IDS } from '../project/schema';
 
@@ -8,7 +9,13 @@ export function LessonPanel() {
   const lessonId = useStore((s) => s.lessonId);
   const { startLesson, exitLesson, setHighlight } = useStore.getState();
   const lesson = LESSONS.find((l) => l.id === lessonId);
-  const done = useMemo(() => (lesson ? progress(lesson, project) : 0), [lesson, project]);
+  const finish = useStore((s) => s.finish);
+  const hasReference = useStore((s) => s.reference !== null);
+  const done = useMemo(() => {
+    if (!lesson) return 0;
+    const ctx: LessonContext = { finish: finish?.report ?? null, fresh: !!finish && finish.key === finishKey(project), reference: hasReference };
+    return progress(lesson, project, ctx);
+  }, [lesson, project, finish, hasReference]);
   const current = lesson?.steps[done];
 
   // Point at the cells the current step is about.

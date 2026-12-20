@@ -1,4 +1,5 @@
 import { integratedLoudness } from '../coach/loudness';
+import { interSamplePeak, truePeak } from '../coach/spectrum';
 import type { PcmSource } from './wav';
 
 /**
@@ -14,13 +15,35 @@ export interface MasterOptions {
   ceilingDb?: number;
   lookaheadMs?: number;
   releaseMs?: number;
+  /** The most the limiter may turn any moment down, in dB. Past this it gives up on the target instead. */
+  maxReductionDb?: number;
 }
+
+/**
+ * Past about 9 dB of limiting, kicks and snares lose their attack. Sparse beats (drums only, lots of
+ * silence) would need far more to reach club loudness, so the mastering stops short and says so.
+ */
+export const MAX_REDUCTION_DB = 9;
 
 export interface MasterResult {
   pcm: PcmSource;
   lufs: number;
   /** The most the limiter turned down any moment, in dB. Over ~6 dB starts to sound squashed. */
   maxReductionDb: number;
+  /** Highest peak including between samples, dBTP. Never above the ceiling. */
+  truePeakDb: number;
+  /** False when the target would have needed more than MAX_REDUCTION_DB of limiting. */
+  targetReached: boolean;
+}
+
+/** Scale so the true peak (not just the sample peak) sits at the ceiling. MP3 encoders and DACs clip on true peaks. */
+export function truePeakNormalize(src: PcmSource, ceilingDb: number): { pcm: PcmSource; gainDb: number; truePeakDb: number } {
+  const tp = truePeak(src).truePeakDb;
+  if (!Number.isFinite(tp)) return { pcm: src, gainDb: 0, truePeakDb: tp };
+  const gainDb = ceilingDb - tp;
+  const g = Math.pow(10, gainDb / 20);
+  const out = Array.from({ length: src.numberOfChannels }, (_, c) => src.getChannelData(c).map((v) => v * g));
+  return { pcm: wrap(out, src.sampleRate), gainDb, truePeakDb: ceilingDb };
 }
 
 export const MASTER_PRESETS = [
@@ -34,15 +57,36 @@ function wrap(channels: Float32Array[], sampleRate: number): PcmSource {
   return { numberOfChannels: channels.length, sampleRate, length: channels[0]?.length ?? 0, getChannelData: (c) => channels[c] };
 }
 
+/**
+ * Peak level at each sample including the peak on the way to the next one (true peak), before gain.
+ * Interpolating is slow, so it only runs near samples loud enough to matter at this gain, and is cached
+ * across the passes of one mastering run.
+ */
+function truePeakReader(src: PcmSource) {
+  const chans = Array.from({ length: src.numberOfChannels }, (_, c) => src.getChannelData(c));
+  const cache = new Float32Array(src.length).fill(-1);
+  return (i: number, floor: number) => {
+    let sp = 0;
+    for (const ch of chans) sp = Math.max(sp, Math.abs(ch[i]), Math.abs(ch[i + 1] ?? 0));
+    if (sp < floor * 0.5) return sp; // can't reach the ceiling even between samples
+    if (cache[i] < 0) {
+      let tp = sp;
+      for (const ch of chans) tp = Math.max(tp, interSamplePeak(ch, i));
+      cache[i] = tp;
+    }
+    return cache[i];
+  };
+}
+
 /** Apply gain then limit. Returns new channel arrays and the largest gain reduction. */
-function limit(src: PcmSource, gain: number, ceiling: number, lookahead: number, releaseCoef: number) {
+function limit(src: PcmSource, gain: number, ceiling: number, lookahead: number, releaseCoef: number, peakAt: ReturnType<typeof truePeakReader>) {
   const n = src.length;
   const chans = Array.from({ length: src.numberOfChannels }, (_, c) => src.getChannelData(c));
-  // 1. Gain each sample needs so the loudest channel stays at the ceiling.
+  // 1. Gain each sample needs so the loudest channel, between samples too, stays at the ceiling.
   const need = new Float32Array(n);
+  const floor = ceiling / gain;
   for (let i = 0; i < n; i++) {
-    let peak = 0;
-    for (const ch of chans) peak = Math.max(peak, Math.abs(ch[i] * gain));
+    const peak = peakAt(i, floor) * gain;
     need[i] = peak > ceiling ? ceiling / peak : 1;
   }
   // 2. Look-ahead minimum: start turning down `lookahead` samples before a peak (monotonic deque).
@@ -82,16 +126,35 @@ export function masterAudio(src: PcmSource, opts: MasterOptions): MasterResult {
   const before = integratedLoudness(src);
   if (!Number.isFinite(before)) {
     const silent = Array.from({ length: src.numberOfChannels }, (_, c) => Float32Array.from(src.getChannelData(c)));
-    return { pcm: wrap(silent, src.sampleRate), lufs: before, maxReductionDb: 0 };
+    return { pcm: wrap(silent, src.sampleRate), lufs: before, maxReductionDb: 0, truePeakDb: -Infinity, targetReached: true };
   }
-  // Limiting removes some loudness, so measure and correct a couple of times.
+  const cap = opts.maxReductionDb ?? MAX_REDUCTION_DB;
+  const ceilingDb = opts.ceilingDb ?? -1;
+  /** Gain, then limit on true peaks. A final trim catches the last fraction of a dB the smoothing can let through. */
+  const peakAt = truePeakReader(src);
+  const attempt = (gainDb: number) => {
+    const r = limit(src, Math.pow(10, gainDb / 20), ceiling, lookahead, releaseCoef, peakAt);
+    let pcm = wrap(r.out, src.sampleRate);
+    let tp = truePeak(pcm).truePeakDb;
+    if (tp > ceilingDb) {
+      pcm = truePeakNormalize(pcm, ceilingDb).pcm;
+      tp = ceilingDb;
+    }
+    return { pcm, tp, red: r.maxReductionDb, lufs: integratedLoudness(pcm) };
+  };
+  // Limiting and the true-peak trim both remove some loudness, so measure and correct a few times.
   let gainDb = opts.targetLufs - before;
-  let result = limit(src, Math.pow(10, gainDb / 20), ceiling, lookahead, releaseCoef);
-  let lufs = integratedLoudness(wrap(result.out, src.sampleRate));
-  for (let pass = 0; pass < 3 && Math.abs(opts.targetLufs - lufs) > 0.2; pass++) {
-    gainDb += opts.targetLufs - lufs;
-    result = limit(src, Math.pow(10, gainDb / 20), ceiling, lookahead, releaseCoef);
-    lufs = integratedLoudness(wrap(result.out, src.sampleRate));
+  let a = attempt(gainDb);
+  for (let pass = 0; pass < 4 && Math.abs(opts.targetLufs - a.lufs) > 0.2 && a.red <= cap; pass++) {
+    gainDb += opts.targetLufs - a.lufs;
+    a = attempt(gainDb);
   }
-  return { pcm: wrap(result.out, src.sampleRate), lufs, maxReductionDb: result.maxReductionDb };
+  // Too much limiting: back the gain off. Reduction falls about dB for dB with gain, so two passes settle it.
+  let targetReached = true;
+  for (let pass = 0; pass < 3 && a.red > cap + 0.1; pass++) {
+    targetReached = false;
+    gainDb -= a.red - cap;
+    a = attempt(gainDb);
+  }
+  return { pcm: a.pcm, lufs: a.lufs, maxReductionDb: a.red, truePeakDb: a.tp, targetReached };
 }

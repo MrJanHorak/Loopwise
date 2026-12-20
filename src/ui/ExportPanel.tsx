@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { camelot, compatibleCamelot, shortKeyName } from '../music/keys';
 import { useStore } from '../project/store';
-import { formatTime, totalBars, type Section } from '../engine/arrangement';
+import { formatTime, totalBars } from '../engine/arrangement';
 import { ArrangementEditor } from './ArrangementEditor';
 import { barDuration } from '../engine/timing';
 import { renderArrangement, renderLoop } from '../engine/render';
@@ -25,12 +25,6 @@ function download(bytes: Uint8Array | Uint8Array[], name: string, type = 'audio/
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** 8 bars of the busiest non-build section: enough for a stable integrated loudness reading. */
-function loudestSection(arr: Section[]): Section {
-  const pick = [...arr].filter((s) => !s.build).sort((a, b) => b.tracks.length - a.tracks.length)[0] ?? arr[0];
-  return { ...pick, bars: 8, build: false };
-}
-
 export function ExportPanel() {
   const project = useStore((s) => s.project);
   const [busy, setBusy] = useState<ExportKind | 'stems' | 'loopStems' | null>(null);
@@ -38,11 +32,9 @@ export function ExportPanel() {
   const [pct, setPct] = useState(0);
   const [lufs, setLufs] = useState<number | null>(null);
   const [reduction, setReduction] = useState(0);
-  const setMasterTarget = useStore((s) => s.setMasterTarget);
   const trackFolder = useStore((s) => s.trackFolder);
   const setTrackFolder = useStore((s) => s.setTrackFolder);
   const folderOk = isAbsoluteFolder(trackFolder);
-  const [measuring, setMeasuring] = useState(false);
   const bars = totalBars(project.arrangement);
 
   const run = async (kind: ExportKind) => {
@@ -106,16 +98,6 @@ export function ExportPanel() {
     }
   };
 
-  const measure = async () => {
-    setMeasuring(true);
-    try {
-      const audio = finishAudio(await renderArrangement(project, [loudestSection(project.arrangement)]), project);
-      setLufs(audio.lufs);
-      setReduction(audio.maxReductionDb);
-    } finally {
-      setMeasuring(false);
-    }
-  };
   const loud = lufs !== null && Number.isFinite(lufs) ? describeLoudness(lufs) : null;
 
   return (
@@ -137,26 +119,12 @@ export function ExportPanel() {
           <b>Mixes with</b> {compatibleCamelot(project.key).join(', ')}
         </li>
         <li>
-          <b>Format</b> WAV 24-bit / 44.1 kHz, peak −1 dBFS
+          <b>Format</b> WAV 24-bit / 44.1 kHz, true peak ≤ −1 dBTP
+        </li>
+        <li title="Change it in Finish & compare">
+          <b>Mastering</b> {MASTER_PRESETS.find((m) => m.target === project.masterTarget)?.label ?? 'Off'}
         </li>
       </ul>
-      <label className="field master-field">
-        <span>Mastering (applies to exports)</span>
-        <select
-          value={project.masterTarget === null ? 'off' : String(project.masterTarget)}
-          onChange={(e) => {
-            setMasterTarget(e.target.value === 'off' ? null : Number(e.target.value));
-            setLufs(null);
-          }}
-        >
-          {MASTER_PRESETS.map((m) => (
-            <option key={m.label} value={m.target === null ? 'off' : String(m.target)}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-        <em className="muted">{MASTER_PRESETS.find((m) => m.target === project.masterTarget)?.hint ?? ''}</em>
-      </label>
       <div className="export-actions">
         <button className="primary" disabled={!!busy} onClick={() => run('djTool')}>
           {busy === 'djTool' ? `Rendering… ${pct}%` : 'Export DJ tool (WAV)'}
@@ -195,9 +163,6 @@ export function ExportPanel() {
           }}
         >
           Export Rekordbox cues (XML)
-        </button>
-        <button className="ghost" disabled={!!busy || measuring} onClick={() => void measure()}>
-          {measuring ? 'Measuring…' : 'Check loudness'}
         </button>
       </div>
       <label className="field folder-field">

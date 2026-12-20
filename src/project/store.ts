@@ -1,3 +1,5 @@
+import { finishKey, type FinishReport } from '../coach/finish';
+import type { MixMeasurement } from '../coach/spectrum';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { MusicalKey } from '../music/keys';
@@ -74,6 +76,12 @@ interface State {
   /** Change one instrument's settings (values are clamped to their ranges). */
   setSound: <I extends Instrument>(inst: I, patch: Partial<Sound[I]>) => void;
   resetSound: (inst?: Instrument) => void;
+  /** The last audio measurement and the project it was taken from (finishKey). Not saved. */
+  finish: { key: string; report: FinishReport } | null;
+  setFinish: (f: { key: string; report: FinishReport } | null) => void;
+  /** A reference track the learner loaded, measured. The audio itself stays in the Finish panel. Not saved. */
+  reference: { name: string; report: MixMeasurement } | null;
+  setReference: (r: { name: string; report: MixMeasurement } | null) => void;
   /** Mixer channels the coach points at. */
   mixHighlight: PartId[] | null;
   setMixHighlight: (parts: PartId[] | null) => void;
@@ -106,6 +114,10 @@ export const useStore = create<State>()(
       trackFolder: '',
       mixHighlight: null,
       soundHighlight: null,
+      finish: null,
+      reference: null,
+      setFinish: (finish) => set({ finish }),
+      setReference: (reference) => set({ reference }),
 
       setCell: (track, step, value) =>
         set((s) => {
@@ -200,7 +212,7 @@ export const useStore = create<State>()(
       startLesson: (id) => {
         const lesson = LESSONS.find((l) => l.id === id);
         if (!lesson) return;
-        set({ project: lesson.start(), lessonId: id, highlight: null, sectionHighlight: null, mixHighlight: null, soundHighlight: null });
+        set({ project: lesson.start(), lessonId: id, highlight: null, sectionHighlight: null, mixHighlight: null, soundHighlight: null, finish: null, reference: null });
       },
 
       exitLesson: () => set({ lessonId: null, highlight: null, sectionHighlight: null, mixHighlight: null, soundHighlight: null }),
@@ -285,3 +297,8 @@ export const useStore = create<State>()(
     },
   ),
 );
+
+/** The latest measurement, only while it still matches the project. */
+export function useFreshFinish(): FinishReport | null {
+  return useStore((s) => (s.finish && s.finish.key === finishKey(s.project) ? s.finish.report : null));
+}

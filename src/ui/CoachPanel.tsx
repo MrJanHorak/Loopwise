@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { analyze, type Finding } from '../coach/analyze';
-import { useStore } from '../project/store';
+import { useFreshFinish, useStore } from '../project/store';
 import { getStyle } from '../styles';
 
 const SEVERITY = { 3: 'Fix first', 2: 'Important', 1: 'Polish' } as const;
@@ -24,7 +24,7 @@ function Tip({ f }: { f: Finding }) {
         <b>Try: </b>
         {f.fix}
       </p>
-      {(f.highlight || f.sections || f.mix || f.sound) && (
+      {(f.highlight || f.sections || f.mix || f.sound || f.finish) && (
         <button
           className="ghost small"
           onClick={() => {
@@ -34,6 +34,7 @@ function Tip({ f }: { f: Finding }) {
             setSoundHighlight(f.sound ?? null);
             if (f.sound) document.querySelector('.sound-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             if (f.mix) document.querySelector('.mixer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (f.finish && !f.mix && !f.sound) document.querySelector('.finish-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             if (f.sections) document.querySelector('.arr-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }}
         >
@@ -47,7 +48,8 @@ function Tip({ f }: { f: Finding }) {
 export function CoachPanel() {
   const project = useStore((s) => s.project);
   const style = getStyle(project.styleId);
-  const report = useMemo(() => analyze(project, style), [project, style]);
+  const measured = useFreshFinish();
+  const report = useMemo(() => analyze(project, style, measured), [project, style, measured]);
   const [showAll, setShowAll] = useState(false);
   const tips = showAll ? report.findings : report.top;
   const grade = report.score >= 90 ? 'great' : report.score >= 70 ? 'good' : 'work';

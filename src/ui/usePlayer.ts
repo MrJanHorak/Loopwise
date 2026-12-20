@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Player } from '../engine/player';
 import { useStore } from '../project/store';
+import { stopAB } from './abPlayer';
 
 /** One player for the whole app; it always reads the latest project, so edits are heard immediately. */
 export const player = new Player(() => useStore.getState().project);
@@ -15,6 +16,7 @@ export function usePlayer() {
       setPlaying(false);
       setStep(-1);
     } else {
+      stopAB(); // the reference A/B and the loop would play over each other
       await player.start();
       setPlaying(true);
     }
@@ -46,6 +48,18 @@ export function usePlayer() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [toggle]);
+
+  // The reference A/B asks the loop to stop before it starts.
+  useEffect(() => {
+    const stop = () => {
+      if (!player.playing) return;
+      player.stop();
+      setPlaying(false);
+      setStep(-1);
+    };
+    window.addEventListener('loopwise:stop-loop', stop);
+    return () => window.removeEventListener('loopwise:stop-loop', stop);
+  }, []);
 
   useEffect(() => () => player.stop(), []);
 

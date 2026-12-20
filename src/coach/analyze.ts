@@ -6,6 +6,7 @@ import { hasKick, isDrop, isDrumsOnly, totalBars } from '../engine/arrangement';
 import { isFlatMix } from '../project/mix';
 import { isDefaultSound, type Instrument } from '../project/sound';
 import { stepDuration } from '../engine/timing';
+import { finishFindings, finishStrengths, type FinishReport } from './finish';
 
 /**
  * The coach reads the project itself (not just audio), so it can point at exact steps.
@@ -30,6 +31,8 @@ export interface Finding {
   mix?: PartId[];
   /** Instruments to open in the sound design panel when the learner presses "Show me". */
   sound?: Instrument[];
+  /** Comes from measuring the rendered audio (Finish & compare). */
+  finish?: boolean;
 }
 
 export interface Strength {
@@ -641,13 +644,17 @@ function strengths(p: Project, s: StyleGuide, findings: Finding[]): Strength[] {
   return out;
 }
 
-export function analyze(project: Project, style: StyleGuide): CoachReport {
+/**
+ * @param measured The latest audio measurement, only if it still matches the project (see finishKey).
+ */
+export function analyze(project: Project, style: StyleGuide, measured?: FinishReport | null): CoachReport {
   const findings: Finding[] = [];
   for (const rule of Object.values(RULES)) {
     const r = rule(project, style);
     if (Array.isArray(r)) findings.push(...r);
     else if (r) findings.push(r);
   }
+  if (measured && !findings.some((f) => f.id === 'empty')) findings.push(...finishFindings(measured, project, findings));
   findings.sort((a, b) => b.severity - a.severity);
   const penalty = findings.reduce((n, f) => n + WEIGHT[f.severity], 0);
   return {
@@ -655,6 +662,6 @@ export function analyze(project: Project, style: StyleGuide): CoachReport {
     score: findings.some((f) => f.id === 'empty') ? 0 : Math.max(0, 100 - penalty),
     findings,
     top: findings.slice(0, 3),
-    strengths: strengths(project, style, findings),
+    strengths: [...strengths(project, style, findings), ...(measured ? finishStrengths(measured, findings) : [])],
   };
 }

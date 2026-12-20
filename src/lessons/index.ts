@@ -2,6 +2,7 @@ import { analyze } from '../coach/analyze';
 import { emptyPattern, hitSteps, newProject, patternFrom, type PartId, type Project, type TrackId } from '../project/schema';
 import { getStyle, HOUSE, RNB } from '../styles';
 import { chordGroups, diatonicChord, soundingPitchClasses } from '../music/chords';
+import { hasKick, isDrop, isDrumsOnly, totalBars, type Section } from '../engine/arrangement';
 
 export interface LessonStep {
   title: string;
@@ -390,7 +391,79 @@ export const HOOK_LESSON_4: Lesson = {
   outro: 'You wrote a real hook: a motif, anchored on a chord note, repeated with a twist. In the DJ tool export the hook plays in Main and Main 2 but stays out of the Break, so it feels like a payoff when it comes back.',
 };
 
-export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4];
+const djEnd = (s: Section | undefined) => !!s && isDrumsOnly(s) && hasKick(s) && s.bars >= 16;
+const ARRANGEMENT_FINDINGS = ['arrPhrase', 'arrIntro', 'arrOutro', 'arrBuild', 'arrNoBreak'];
+
+export const ARRANGE_LESSON_5: Lesson = {
+  id: 'arrange-5-dj-tool',
+  level: 5,
+  skill: 'Arrangement',
+  title: 'Turn a loop into a 3-minute DJ tool',
+  styleId: 'house',
+  summary: 'Your loop plays for 64 bars with everything on. Shape it into intro, break, build-up, drop and outro, the way club tracks are built.',
+  start: () => {
+    const key = { tonic: 9, mode: 'minor' as const };
+    const notes = [0, 5, 6, 0].flatMap((degree, bar) =>
+      diatonicChord(key, degree, 4).pitches.map((pitch) => ({ step: bar * 16, pitch, length: 16, velocity: 0.7 })),
+    );
+    const hook: [number, number][] = [[0, 69], [4, 72], [10, 71], [16, 65], [32, 69], [36, 72], [42, 71], [48, 67]];
+    const lead = hook.map(([step, pitch]) => ({ step, pitch, length: 2, velocity: 0.9 }));
+    const all: Section['tracks'] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys', 'lead'];
+    return newProject({
+      title: 'My DJ tool',
+      bpm: 124,
+      styleId: 'house',
+      key,
+      harmonyBars: 4,
+      pattern: structuredClone(HOUSE.example),
+      notes,
+      lead,
+      arrangement: [{ name: 'Loop', bars: 64, tracks: all }],
+    });
+  },
+  steps: [
+    {
+      title: 'An intro for the DJ',
+      instruction: 'In "Make it DJ-ready", press Duplicate on the Loop section. Then click the first one, name it Intro, make it 16 bars and switch off Bass, Chords and Melody.',
+      why: 'A DJ mixes your track in over the end of another one. For those first 16 bars both tracks play at once: if yours has a bassline or chords, they clash with the other track\'s. Drums alone blend with anything.',
+      hint: 'Keep the Kick on: the DJ needs it to line up the beats.',
+      check: (p) => djEnd(p.arrangement[0]) && p.arrangement.length >= 2,
+    },
+    {
+      title: 'An outro too',
+      instruction: 'Make the last section drums only as well, at least 16 bars. Duplicate the Intro and move the copy to the end, or edit the last section.',
+      why: 'The outro is where the DJ brings the next track in. Same idea as the intro, in reverse.',
+      hint: 'Duplicate the Intro, then press "Move →" until the copy is last. The Loop section should stay in the middle.',
+      check: (p) => p.arrangement.length >= 3 && djEnd(p.arrangement[p.arrangement.length - 1]),
+    },
+    {
+      title: 'Drop the kick: a break',
+      instruction: 'Somewhere in the middle, add a section without the kick: a "break". 8 or 16 bars is typical.',
+      why: 'When the kick stops, the floor feels it. Chords and melody take over, tension rises, and everyone waits for the kick to come back. That return is the biggest moment in a club track.',
+      hint: 'Duplicate the Loop section, then switch Kick off on one of the copies. Leave Chords on so the break still has music.',
+      check: (p) => p.arrangement.slice(1, -1).some((s) => !hasKick(s)),
+    },
+    {
+      title: 'Build the tension',
+      instruction: 'Add an 8-bar build-up right before the drop: a section with the kick and bass back in. Tick "Build-up" on it.',
+      why: 'A snare roll that speeds up and a rising noise sweep are the classic build-up. They tell the crowd exactly when the drop lands. The bigger the contrast before the drop, the harder it hits.',
+      hint: 'You need a full section after the break: duplicate Loop and move the copy after it. Then tick Build-up on the break (or an 8-bar copy of it). "Hear the way in" on the drop plays the transition.',
+      check: (p) => p.arrangement.some((s, i) => s.build && isDrop(p.arrangement[i + 1])),
+    },
+    {
+      title: 'Count the phrases',
+      instruction: 'Make every section a multiple of 8 bars and the whole track at least 96 bars (about 3 minutes). Clear every arrangement tip in the Coach.',
+      why: 'DJs count in 8-bar phrases and change tracks on phrase boundaries. When every section lands on a phrase, your cue points line up with how they count.',
+      hint: 'The time under the arrangement shows the total. "Show me" on a coach tip points at the section it means.',
+      check: (p) =>
+        totalBars(p.arrangement) >= 96 &&
+        !analyze(p, getStyle(p.styleId)).findings.some((f) => ARRANGEMENT_FINDINGS.includes(f.id)),
+    },
+  ],
+  outro: 'That is a real DJ tool: a mixable intro, a break, a build-up, a drop and a clean outro, all on 8-bar phrases. Export it: the section start times go in the file\'s comment, so DJs can set cue points straight away.',
+};
+
+export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4, ARRANGE_LESSON_5];
 
 /** Index of the first step not yet completed (steps must be done in order). */
 export function progress(lesson: Lesson, p: Project): number {

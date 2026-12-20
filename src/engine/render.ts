@@ -1,5 +1,6 @@
 import { STEPS, type PartId, type Project } from '../project/schema';
 import { createMaster, scheduleStep } from './schedule';
+import { buildRollSteps, triggerDrum, triggerRiser } from './voices';
 import { barDuration, stepDuration } from './timing';
 import type { Section } from './arrangement';
 
@@ -20,9 +21,14 @@ export async function renderArrangement(
   onProgress?: (fraction: number) => void,
 ): Promise<AudioBuffer> {
   const barTracks: ReadonlySet<PartId>[] = [];
+  /** For bars inside a build-up: how far through the build-up the bar starts and ends (0-1). */
+  const barBuild: ({ from: number; to: number } | null)[] = [];
   for (const s of sections) {
     const allowed = new Set<PartId>(s.tracks);
-    for (let b = 0; b < s.bars; b++) barTracks.push(allowed);
+    for (let b = 0; b < s.bars; b++) {
+      barTracks.push(allowed);
+      barBuild.push(s.build ? { from: b / s.bars, to: (b + 1) / s.bars } : null);
+    }
   }
   const bars = barTracks.length;
   const barLen = barDuration(project.bpm);
@@ -40,6 +46,12 @@ export async function renderArrangement(
     for (let b = 0; b < n; b++) {
       // The global step keeps the chord loop in time across chunks.
       for (let s = 0; s < STEPS; s++) scheduleStep(ctx, input, project, (first + b) * STEPS + s, (b * STEPS + s) * sd, barTracks[first + b]);
+      const build = barBuild[first + b];
+      if (build) {
+        const t0 = b * STEPS * sd;
+        triggerRiser(ctx, input, t0, barLen, build.from, build.to);
+        for (const h of buildRollSteps(build.from, build.to)) triggerDrum(ctx, input, 'snare', t0 + h.step * sd, h.velocity);
+      }
     }
     const chunk = await ctx.startRendering();
     for (let c = 0; c < 2; c++) {

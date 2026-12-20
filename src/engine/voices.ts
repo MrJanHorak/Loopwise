@@ -234,3 +234,38 @@ export function triggerLead(
     o.stop(time + hold + release + 0.02);
   }
 }
+
+/**
+ * One bar of a build-up riser: noise through a band-pass filter that sweeps upward while it gets louder.
+ * `from` and `to` are how far through the build-up (0-1) this bar starts and ends, so bars rendered
+ * separately join into one smooth sweep.
+ */
+export function triggerRiser(ctx: BaseAudioContext, out: AudioNode, time: number, duration: number, from: number, to: number) {
+  const freq = (p: number) => 250 * Math.pow(2, p * 5.5); // about 250 Hz up to 11 kHz
+  const level = (p: number) => 0.02 + 0.5 * p * p;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(ctx);
+  src.loop = true;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.Q.value = 1.2;
+  bp.frequency.setValueAtTime(freq(from), time);
+  bp.frequency.exponentialRampToValueAtTime(freq(to), time + duration);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(level(from), time);
+  g.gain.linearRampToValueAtTime(level(to), time + duration);
+  src.connect(bp).connect(g).connect(out);
+  src.start(time, (time * 7.31) % 1);
+  src.stop(time + duration);
+}
+
+/** Snare-roll hits for one bar of a build-up: quarter notes, then 8ths, then 16ths, getting louder. */
+export function buildRollSteps(from: number, to: number, steps = 16): { step: number; velocity: number }[] {
+  const hits: { step: number; velocity: number }[] = [];
+  for (let i = 0; i < steps; i++) {
+    const p = from + ((to - from) * i) / steps;
+    const every = p < 0.5 ? 4 : p < 0.75 ? 2 : 1;
+    if (i % every === 0) hits.push({ step: i, velocity: Math.min(1, 0.3 + 0.7 * p) });
+  }
+  return hits;
+}

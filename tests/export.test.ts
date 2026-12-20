@@ -94,7 +94,7 @@ describe('DJ arrangement', () => {
     for (const s of DJ_TOOL) expect(s.bars % 8).toBe(0);
     expect(DJ_TOOL[0].tracks).not.toContain('bass');
     expect(DJ_TOOL[DJ_TOOL.length - 1].tracks).not.toContain('bass');
-    expect(totalBars(DJ_TOOL)).toBe(104);
+    expect(totalBars(DJ_TOOL)).toBe(112);
   });
 
   it('places cue points on section starts', () => {

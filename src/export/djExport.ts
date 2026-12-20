@@ -1,7 +1,7 @@
 import { camelot, shortKeyName } from '../music/keys';
 import type { Project } from '../project/schema';
 import { getStyle } from '../styles';
-import { cuePoints, DJ_TOOL, formatTime, totalBars, type Section } from '../engine/arrangement';
+import { cuePoints, formatTime, type Section } from '../engine/arrangement';
 import { buildId3 } from './id3';
 import { encodeWav, peak, type PcmSource } from './wav';
 import { integratedLoudness } from '../coach/loudness';
@@ -17,7 +17,7 @@ export function exportFileName(p: Project, kind: ExportKind): string {
 }
 
 /** The comment DJs see in their library: Camelot key plus where each section starts. */
-export function djComment(p: Project, sections: Section[] = DJ_TOOL): string {
+export function djComment(p: Project, sections: Section[] = p.arrangement): string {
   const cues = cuePoints(sections, p.bpm)
     .map((c) => `${c.name} ${formatTime(c.seconds)} (bar ${c.bar + 1})`)
     .join(' | ');
@@ -66,4 +66,3 @@ export function encodeExport(audio: FinishedAudio, p: Project, kind: ExportKind)
   });
 }
 
-export const DJ_TOOL_BARS = totalBars(DJ_TOOL);

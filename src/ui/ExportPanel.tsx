@@ -8,11 +8,14 @@ import { renderArrangement, renderLoop } from '../engine/render';
 import { encodeExport, exportFileName, finishAudio, type ExportKind } from '../export/djExport';
 import { MASTER_PRESETS } from '../export/master';
 import { isAbsoluteFolder, rekordboxFileName, rekordboxXml } from '../export/rekordbox';
+import { STEM_GAIN_DB, stemFileName, stemsFor, stemsZipName } from '../export/stems';
+import { zipStore } from '../export/zip';
+import { encodeWav } from '../export/wav';
 import { describeLoudness } from '../coach/loudness';
 import { encodeMidi, midiFileName } from '../export/midi';
 
-function download(bytes: Uint8Array, name: string, type = 'audio/wav') {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+function download(bytes: Uint8Array | Uint8Array[], name: string, type = 'audio/wav') {
+  const url = URL.createObjectURL(new Blob((Array.isArray(bytes) ? bytes : [bytes]) as BlobPart[], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
@@ -30,7 +33,7 @@ function loudestSection(arr: Section[]): Section {
 
 export function ExportPanel() {
   const project = useStore((s) => s.project);
-  const [busy, setBusy] = useState<ExportKind | null>(null);
+  const [busy, setBusy] = useState<ExportKind | 'stems' | 'loopStems' | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pct, setPct] = useState(0);
   const [lufs, setLufs] = useState<number | null>(null);
@@ -56,6 +59,48 @@ export function ExportPanel() {
       setReduction(audio.maxReductionDb);
     } catch (e) {
       alert(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** One WAV per stem group, zipped. Stems are unmastered and skip the master compressor, so they add up to the mix. */
+  const exportStems = async (kind: ExportKind) => {
+    setBusy(kind === 'djTool' ? 'stems' : 'loopStems');
+    setDone(null);
+    setPct(0);
+    try {
+      const sections = kind === 'djTool' ? project.arrangement : null;
+      const groups = stemsFor(project, sections);
+      if (!groups.length) {
+        alert('Nothing to export yet: add some hits or notes first.');
+        return;
+      }
+      const seconds = (kind === 'djTool' ? bars : 4) * barDuration(project.bpm);
+      // Very long arrangements switch to 16-bit so the ZIP stays a size browsers handle comfortably.
+      const bitDepth = seconds * 44100 * 2 * 3 * groups.length > 600e6 ? 16 : 24;
+      const entries = [];
+      for (const [i, g] of groups.entries()) {
+        const opts = { solo: new Set(g.parts), buildFx: !!g.buildFx, compress: false };
+        const buffer =
+          kind === 'djTool'
+            ? await renderArrangement(project, project.arrangement, (f) => setPct(Math.round(((i + f) / groups.length) * 100)), opts)
+            : await renderLoop(project, 4, opts);
+        setPct(Math.round(((i + 1) / groups.length) * 100));
+        entries.push({
+          name: stemFileName(project, kind, g),
+          data: encodeWav(buffer, {
+            bitDepth,
+            gainDb: STEM_GAIN_DB,
+            info: { INAM: `${project.title} (${g.label})`, IART: project.artist, ICMT: `${camelot(project.key)} - ${project.bpm} BPM stem`, ISFT: 'Loopwise' },
+          }),
+        });
+      }
+      const name = stemsZipName(project, kind);
+      download(zipStore(entries), name, 'application/zip');
+      setDone(name);
+    } catch (e) {
+      alert(`Stem export failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(null);
     }
@@ -131,6 +176,16 @@ export function ExportPanel() {
           Export MIDI (4 bars)
         </button>
         <button
+          disabled={!!busy}
+          title="One WAV per part group (kick, drums, bass, chords, melody, FX), full length, in a ZIP"
+          onClick={() => void exportStems('djTool')}
+        >
+          {busy === 'stems' ? `Rendering stems… ${pct}%` : 'Export stems (ZIP)'}
+        </button>
+        <button disabled={!!busy} title="Stems of the 4-bar loop, for sampling and live remixing" onClick={() => void exportStems('loop')}>
+          {busy === 'loopStems' ? 'Rendering…' : 'Loop stems (ZIP)'}
+        </button>
+        <button
           disabled={!!busy || !folderOk}
           title={folderOk ? 'Tempo, key, beat grid and a cue at every section, for Rekordbox' : 'Fill in the folder below first'}
           onClick={() => {
@@ -184,7 +239,9 @@ export function ExportPanel() {
       {done && (
         <p className="export-done">
           Saved <code>{done}</code>.{' '}
-          {done.endsWith('.xml')
+          {done.endsWith('.zip')
+            ? 'Unzip it and drag the WAVs into your DAW at bar 1: they line up and add up to your mix before mastering, 6 dB quieter so no stem can clip. Stems skip the master compressor and limiter, so finish them in the DAW.'
+            : done.endsWith('.xml')
             ? 'In Rekordbox Preferences, set "Imported Library" to this file (under Advanced > Database, or Bridge in older versions), and tick "rekordbox xml" under View > Layout. Then right-click the track in the "rekordbox xml" tree and choose Import to Collection: the beat grid and a cue at every section come with it. If the track is already in your collection, remove it first, or Rekordbox keeps its old cues.'
             : done.endsWith('.mid')
             ? 'Drag it into your DAW: drums use the standard General MIDI drum map, and bass, chords and melody get their own tracks.'

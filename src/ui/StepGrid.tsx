@@ -10,8 +10,8 @@ function audition(track: TrackId, velocity: number) {
   if (velocity <= 0 || player.playing) return;
   const { project } = useStore.getState();
   void player.audition((ctx, out, t) => {
-    if (track === 'bass') triggerBass(ctx, out, t, velocity, bassFrequency(project.key), 0.25);
-    else triggerDrum(ctx, out, track, t, velocity);
+    if (track === 'bass') triggerBass(ctx, out, t, velocity, bassFrequency(project.key), 0.25, project.sound);
+    else triggerDrum(ctx, out, track, t, velocity, project.sound);
   });
 }
 

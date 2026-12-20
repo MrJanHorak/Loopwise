@@ -4,6 +4,8 @@ import { spell } from '../music/keys';
 import type { StyleGuide } from '../styles';
 import { hasKick, isDrop, isDrumsOnly, totalBars } from '../engine/arrangement';
 import { isFlatMix } from '../project/mix';
+import { isDefaultSound, type Instrument } from '../project/sound';
+import { stepDuration } from '../engine/timing';
 
 /**
  * The coach reads the project itself (not just audio), so it can point at exact steps.
@@ -26,6 +28,8 @@ export interface Finding {
   sections?: number[];
   /** Mixer channels to highlight when the learner presses "Show me". */
   mix?: PartId[];
+  /** Instruments to open in the sound design panel when the learner presses "Show me". */
+  sound?: Instrument[];
 }
 
 export interface Strength {
@@ -53,9 +57,101 @@ const MIX_FIX = 'Open the Mixer and change the highlighted channels.';
 const sounding = (p: Project, id: PartId) =>
   !p.mutes[id] && (id === 'keys' ? p.notes.length > 0 : id === 'lead' ? p.lead.length > 0 : hitSteps(p.pattern[id]).length > 0);
 
+/** Sound checks wait until the learner starts shaping sounds, like the mix checks. */
+const designing = (p: Project) => !isDefaultSound(p.sound);
+const SOUND_FIX = 'Open Sound design and adjust the highlighted instrument.';
+const NOTE_NAMES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+/** Nearest pitch class to a frequency, and how far off it is in semitones. */
+export function pitchClassOf(hz: number): { pc: number; cents: number } {
+  const midi = 69 + 12 * Math.log2(hz / 440);
+  const nearest = Math.round(midi);
+  return { pc: ((nearest % 12) + 12) % 12, cents: Math.round((midi - nearest) * 100) };
+}
+/** The frequency of a pitch class in the kick's range (about 35-70 Hz). */
+export function kickHzFor(pc: number): number {
+  let hz = 440 * Math.pow(2, (pc + 12 * 2 - 69) / 12); // octave 1
+  if (hz < 35) hz *= 2;
+  return Math.round(hz * 10) / 10;
+}
+
 const ARR_FIX = 'Edit it in "Make it DJ-ready" below: click the section, then switch parts on or off or change its length.';
 
 export const RULES: Record<string, Rule> = {
+  soundKickTail(p, s) {
+    if (!designing(p) || s.kickBass !== 'separate' || !sounding(p, 'kick') || !sounding(p, 'bass')) return null;
+    const kicks = hitSteps(p.pattern.kick);
+    const bass = hitSteps(p.pattern.bass);
+    // Shortest time from a kick to the next bass note.
+    const gapSteps = Math.min(...kicks.map((k) => Math.min(...bass.map((b) => (b - k + 16) % 16 || 16))));
+    const gap = gapSteps * stepDuration(p.bpm);
+    // The audible part of the boom is about the first half of the decay.
+    const tail = p.sound.kick.decay * 0.5;
+    if (tail <= gap) return null;
+    return {
+      id: 'soundKickTail',
+      severity: 2,
+      title: 'The kick\'s boom runs into the bass',
+      why: `The kick keeps ringing for about ${Math.round(tail * 1000)} ms, but the bass comes in ${Math.round(gap * 1000)} ms after it. Two low sounds on top of each other fight for the same speaker space and turn to mud.`,
+      fix: `Shorten the kick's Decay to about ${(gap * 2).toFixed(2)} s or less. ` + SOUND_FIX,
+      sound: ['kick'],
+    };
+  },
+
+  soundKickDull(p, s) {
+    if (!designing(p) || s.kickBass !== 'separate' || !sounding(p, 'kick') || p.sound.kick.punch >= 130) return null;
+    return {
+      id: 'soundKickDull',
+      severity: 1,
+      title: 'The kick has no punch',
+      why: 'A club kick gets its punch from a fast pitch drop at the start. Starting low makes it a soft thud that disappears on a big system.',
+      fix: 'Raise Punch to 180 Hz or more. ' + SOUND_FIX,
+      sound: ['kick'],
+    };
+  },
+
+  soundSubOnly(p) {
+    if (!designing(p) || !sounding(p, 'bass')) return null;
+    const b = p.sound.bass;
+    if (b.wave !== 'sine' || b.harmonics >= 0.08) return null;
+    return {
+      id: 'soundSubOnly',
+      severity: 1,
+      title: 'The bass is pure sub',
+      why: 'A pure sine bass sits below what phones, laptops and many headphones can play. On those the bassline simply vanishes. Club systems are fine, but people preview tracks on small speakers first.',
+      fix: 'Turn up Harmonics (about 15-25%), or try the Triangle wave. ' + SOUND_FIX,
+      sound: ['bass'],
+    };
+  },
+
+  soundBassFizz(p) {
+    if (!designing(p) || !sounding(p, 'bass')) return null;
+    const b = p.sound.bass;
+    if ((b.wave !== 'sawtooth' && b.wave !== 'square') || b.cutoff <= 1500) return null;
+    return {
+      id: 'soundBassFizz',
+      severity: 1,
+      title: 'The bass is fizzy',
+      why: 'A saw or square bass with the filter wide open fills the mids and highs too, where the chords and hats live. It sounds aggressive on its own and messy in the mix.',
+      fix: 'Bring the bass Cutoff down to 600-1200 Hz. ' + SOUND_FIX,
+      sound: ['bass'],
+    };
+  },
+
+  soundLeadSlow(p) {
+    if (!designing(p) || !sounding(p, 'lead')) return null;
+    const lens = p.lead.map((n) => n.length).sort((a, b) => a - b);
+    const typical = lens[Math.floor(lens.length / 2)] * stepDuration(p.bpm);
+    if (p.sound.lead.attack <= typical * 0.4) return null;
+    return {
+      id: 'soundLeadSlow',
+      severity: 2,
+      title: 'Melody notes fade in too slowly',
+      why: `Your melody notes last about ${Math.round(typical * 1000)} ms, but each takes ${Math.round(p.sound.lead.attack * 1000)} ms to fade in. They end before they get loud, so the hook loses its rhythm.`,
+      fix: 'Shorten the lead\'s Attack (under 20 ms for a pluck), or use longer notes. ' + SOUND_FIX,
+      sound: ['lead'],
+    };
+  },
+
   mixLowCentre(p) {
     if (!mixing(p)) return null;
     const off = (['kick', 'bass'] as const).filter((id) => sounding(p, id) && Math.abs(p.mix[id].pan) > 0.1);
@@ -526,6 +622,11 @@ function strengths(p: Project, s: StyleGuide, findings: Finding[]): Strength[] {
     out.push({ id: 'bass', text: 'Bass and kick take turns: clean low end.' });
   if (s.kickBass === 'layer' && active(p, 'bass').some((x) => active(p, 'kick').includes(x)))
     out.push({ id: 'bass', text: 'Bass locks to the kick: one big low hit.' });
+  if (designing(p) && sounding(p, 'kick')) {
+    const k = pitchClassOf(p.sound.kick.tune);
+    if (k.pc === p.key.tonic && Math.abs(k.cents) <= 50)
+      out.push({ id: 'kickTuned', text: `The kick is tuned to ${NOTE_NAMES_SHARP[k.pc]}, the key's root.` });
+  }
   const panned = (['closedHat', 'openHat', 'clap', 'snare', 'lead'] as const).some((id) => sounding(p, id) && Math.abs(p.mix[id].pan) >= 0.2);
   if (panned && mixing(p) && !has('mixLowCentre')) out.push({ id: 'mixWidth', text: 'Width from panned parts, with the low end in the centre.' });
   if (mixing(p) && (['keys', 'lead'] as const).some((id) => sounding(p, id)) && !has('mixMud') && sounding(p, 'bass'))

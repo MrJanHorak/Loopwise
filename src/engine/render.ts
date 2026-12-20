@@ -16,11 +16,22 @@ const TAIL_SECONDS = REVERB_SECONDS + 0.2;
  * Render a DJ arrangement offline. The file length is exactly the arrangement, so the grid stays perfect.
  * It renders a couple of bars at a time (with their tails) and sums them into the output buffer.
  */
+export interface RenderOptions {
+  /** Render only these parts (a stem). Default: all. */
+  solo?: ReadonlySet<PartId>;
+  /** Include build-up snare rolls and risers. Default: true. */
+  buildFx?: boolean;
+  /** Use the master compressor. Stems turn it off so they add up to the mix. Default: true. */
+  compress?: boolean;
+}
+
 export async function renderArrangement(
   project: Project,
   sections: Section[],
   onProgress?: (fraction: number) => void,
+  opts: RenderOptions = {},
 ): Promise<AudioBuffer> {
+  const buildFx = opts.buildFx ?? true;
   const barTracks: ReadonlySet<PartId>[] = [];
   /** For bars inside a build-up: how far through the build-up the bar starts and ends (0-1). */
   const barBuild: ({ from: number; to: number } | null)[] = [];
@@ -43,15 +54,15 @@ export async function renderArrangement(
     const offset = Math.round(first * barLen * SAMPLE_RATE);
     const chunkLen = Math.min(length - offset, Math.round((n * barLen + TAIL_SECONDS) * SAMPLE_RATE));
     const ctx = new OfflineAudioContext(2, chunkLen, SAMPLE_RATE);
-    const mixer = createMixer(ctx, project);
+    const mixer = createMixer(ctx, project, opts.compress ?? true);
     for (let b = 0; b < n; b++) {
       // The global step keeps the chord loop in time across chunks.
-      for (let s = 0; s < STEPS; s++) scheduleStep(ctx, mixer, project, (first + b) * STEPS + s, (b * STEPS + s) * sd, barTracks[first + b]);
+      for (let s = 0; s < STEPS; s++) scheduleStep(ctx, mixer, project, (first + b) * STEPS + s, (b * STEPS + s) * sd, barTracks[first + b], opts.solo);
       const build = barBuild[first + b];
-      if (build) {
+      if (build && buildFx) {
         const t0 = b * STEPS * sd;
         triggerRiser(ctx, mixer.out, t0, barLen, build.from, build.to);
-        for (const h of buildRollSteps(build.from, build.to)) triggerDrum(ctx, mixer.input('snare'), 'snare', t0 + h.step * sd, h.velocity);
+        for (const h of buildRollSteps(build.from, build.to)) triggerDrum(ctx, mixer.input('snare'), 'snare', t0 + h.step * sd, h.velocity, project.sound);
       }
     }
     const chunk = await ctx.startRendering();
@@ -69,13 +80,13 @@ export async function renderArrangement(
  * Render a seamless loop: play it twice and keep the second pass, which already contains the
  * tails ringing over from the end of the first pass. Drop it into any DAW or sampler and it loops cleanly.
  */
-export async function renderLoop(project: Project, bars: number): Promise<AudioBuffer> {
+export async function renderLoop(project: Project, bars: number, opts: RenderOptions = {}): Promise<AudioBuffer> {
   const loopLen = Math.round(bars * barDuration(project.bpm) * SAMPLE_RATE);
   const ctx = new OfflineAudioContext(2, loopLen * 2, SAMPLE_RATE);
-  const mixer = createMixer(ctx, project);
+  const mixer = createMixer(ctx, project, opts.compress ?? true);
   const sd = stepDuration(project.bpm);
   for (let i = 0; i < bars * 2 * STEPS; i++) {
-    scheduleStep(ctx, mixer, project, i, i * sd);
+    scheduleStep(ctx, mixer, project, i, i * sd, undefined, opts.solo);
   }
   const full = await ctx.startRendering();
   const out = new AudioBuffer({ numberOfChannels: 2, length: loopLen, sampleRate: SAMPLE_RATE });

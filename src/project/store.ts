@@ -4,6 +4,7 @@ import type { MusicalKey } from '../music/keys';
 import { getStyle } from '../styles';
 import { LESSONS } from '../lessons';
 import { flatMix, normalizeMix, type ChannelMix } from './mix';
+import { cloneSound, normalizeSound, type Instrument, type Sound } from './sound';
 import { cloneArrangement, DJ_TOOL, MAX_BARS, MAX_SECTIONS, totalBars, type Section } from '../engine/arrangement';
 import {
   clampBpm,
@@ -67,6 +68,12 @@ interface State {
   setHighlight: (h: Highlight) => void;
   /** Sections the coach points at ("Show me" on an arrangement tip). */
   sectionHighlight: number[] | null;
+  /** Instruments the coach points at in the sound design panel. */
+  soundHighlight: Instrument[] | null;
+  setSoundHighlight: (i: Instrument[] | null) => void;
+  /** Change one instrument's settings (values are clamped to their ranges). */
+  setSound: <I extends Instrument>(inst: I, patch: Partial<Sound[I]>) => void;
+  resetSound: (inst?: Instrument) => void;
   /** Mixer channels the coach points at. */
   mixHighlight: PartId[] | null;
   setMixHighlight: (parts: PartId[] | null) => void;
@@ -98,6 +105,7 @@ export const useStore = create<State>()(
       sectionHighlight: null,
       trackFolder: '',
       mixHighlight: null,
+      soundHighlight: null,
 
       setCell: (track, step, value) =>
         set((s) => {
@@ -192,13 +200,25 @@ export const useStore = create<State>()(
       startLesson: (id) => {
         const lesson = LESSONS.find((l) => l.id === id);
         if (!lesson) return;
-        set({ project: lesson.start(), lessonId: id, highlight: null, sectionHighlight: null, mixHighlight: null });
+        set({ project: lesson.start(), lessonId: id, highlight: null, sectionHighlight: null, mixHighlight: null, soundHighlight: null });
       },
 
-      exitLesson: () => set({ lessonId: null, highlight: null, sectionHighlight: null, mixHighlight: null }),
+      exitLesson: () => set({ lessonId: null, highlight: null, sectionHighlight: null, mixHighlight: null, soundHighlight: null }),
       setHighlight: (highlight) => set({ highlight }),
       setSectionHighlight: (sectionHighlight) => set({ sectionHighlight }),
       setMixHighlight: (mixHighlight) => set({ mixHighlight }),
+      setSoundHighlight: (soundHighlight) => set({ soundHighlight }),
+      setSound: (inst, patch) =>
+        set((s) => ({
+          ...update(s, { sound: normalizeSound({ ...s.project.sound, [inst]: { ...s.project.sound[inst], ...patch } }) }),
+          soundHighlight: null,
+        })),
+      resetSound: (inst) =>
+        set((s) => {
+          const fresh = cloneSound();
+          const sound = inst ? { ...s.project.sound, [inst]: fresh[inst] } : fresh;
+          return { ...update(s, { sound }), soundHighlight: null };
+        }),
       setChannel: (part, patch) =>
         set((s) => {
           // normalizeMix keeps every value in range (and stops the kick ducking itself).

@@ -4,7 +4,7 @@
 
 Loopwise is a browser studio for people learning to make tracks that DJs can mix: house, hip-hop, R&B, techno, garage and more. It teaches each style hands-on, coaches you on *your* project (down to the exact step), and exports files that drop straight into Rekordbox, Serato, Traktor or Mixxx with BPM and key already tagged.
 
-## What works today (v0.5)
+## What works today (v0.6)
 
 - **Four Style Guides:** House, Boom bap, Trap and R&B. Each covers tempo, drums, swing and bass with the *why* behind every choice, plus an example loop and listening homework. Switch style at any time; the coach re-judges your beat against the new recipe.
 - **Six lessons:**
@@ -18,10 +18,12 @@ Loopwise is a browser studio for people learning to make tracks that DJs can mix
   - The palette lists every chord in your key as triads, 7ths or 9ths, with Roman numerals and proper names (Fm7, Dbmaj7…), so any chord you pick fits.
   - Click a column to place a chord, or switch to single notes. Out-of-key notes turn red.
   - The sub bass automatically plays the root of whichever chord is sounding.
+  - **Edit notes by dragging:** move a note (a whole chord moves together in time), drag its right edge to change its length, click to delete.
   - **Melody part:** switch the piano roll to Melody to write a hook on a bright lead synth. The chords show faintly behind, so you can aim for their notes.
 - **Step sequencer.** Kick, clap, snare, closed and open hats, and a sub bass / 808 that follows the project key (trap 808s ring longer). Click to add hits, right-click or Shift-click to change volume, click a track name to mute it, Space to play.
 - **Arrangement editor.** The DJ tool is made of sections you can rename, resize, reorder, duplicate and delete, each switching parts on or off. Tick *Build-up* on a section for a snare roll that speeds up and a rising noise sweep. "Hear the way in" renders the transition into any section.
 - **Coach.** Arrangement checks: sections off the 8-bar phrase, intros and outros a DJ can't mix over, no break in a long track, a build-up with no drop. Melody checks: on-beat notes that miss the chord, a melody with no space, a range too wide to sing. Harmony checks: out-of-key notes, R&B without chords, plain triads where 7ths are the sound, and a loop that never changes chord. Updates live with a score, your strengths and the top 3 fixes, each with a **Show me** button. It is style-aware: kick/bass clashes are flagged in house but expected in hip-hop, trap expects a half-time backbeat, and swing is checked against each style's range. It also checks the downbeat, four-on-the-floor, tempo range, robotic hats, hat choke and overcrowding.
+- **Rekordbox XML.** Tempo, key, a beat grid from 0:00, and a memory cue plus a coloured hot cue (A–H) at every section start. Tell Loopwise the folder you keep the WAV in once; import the XML in Rekordbox and the cues come with the track.
 - **Loudness meter.** Integrated LUFS (ITU-R BS.1770) of what you export, with plain-language advice compared to club levels.
 - **Mastering.** On export, a look-ahead limiter brings the track to a loudness target (Streaming −14, Balanced −11 by default, or Club −9 LUFS) with peaks held at −1 dBFS. It tells you how hard it had to work, and warns when that much limiting would squash the kick.
 - **DJ export.**
@@ -60,7 +62,7 @@ tests/         vitest unit tests
 
 ## Roadmap
 
-1. **MVP (in progress):** MP3 export, Rekordbox XML with cue points, note editing in the piano roll (drag and resize), a mastering lesson (level 8).
+1. **MVP (in progress):** MP3 export (needs a licence decision: the common encoders are LGPL), note editing in the piano roll (drag and resize), a mastering lesson (level 8).
 2. **Grow:** mixer and FX lessons, frequency balance and mono checks, stems and Rekordbox XML cue export, a CC0 sample library, more genres, ear training.
 3. **Public launch:** accounts and cloud saves, sharing, a Claude-powered coach chat, community challenges.
 4. **Pro:** analysis of tracks made elsewhere, Serato/Engine cue tags, a desktop app, collaboration.

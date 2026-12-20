@@ -7,6 +7,7 @@ import { barDuration } from '../engine/timing';
 import { renderArrangement, renderLoop } from '../engine/render';
 import { encodeExport, exportFileName, finishAudio, type ExportKind } from '../export/djExport';
 import { MASTER_PRESETS } from '../export/master';
+import { isAbsoluteFolder, rekordboxFileName, rekordboxXml } from '../export/rekordbox';
 import { describeLoudness } from '../coach/loudness';
 import { encodeMidi, midiFileName } from '../export/midi';
 
@@ -35,6 +36,9 @@ export function ExportPanel() {
   const [lufs, setLufs] = useState<number | null>(null);
   const [reduction, setReduction] = useState(0);
   const setMasterTarget = useStore((s) => s.setMasterTarget);
+  const trackFolder = useStore((s) => s.trackFolder);
+  const setTrackFolder = useStore((s) => s.setTrackFolder);
+  const folderOk = isAbsoluteFolder(trackFolder);
   const [measuring, setMeasuring] = useState(false);
   const bars = totalBars(project.arrangement);
 
@@ -126,10 +130,35 @@ export function ExportPanel() {
         >
           Export MIDI (4 bars)
         </button>
+        <button
+          disabled={!!busy || !folderOk}
+          title={folderOk ? 'Tempo, key, beat grid and a cue at every section, for Rekordbox' : 'Fill in the folder below first'}
+          onClick={() => {
+            const name = rekordboxFileName(project);
+            download(new TextEncoder().encode(rekordboxXml(project, trackFolder)), name, 'application/xml');
+            setDone(name);
+          }}
+        >
+          Export Rekordbox cues (XML)
+        </button>
         <button className="ghost" disabled={!!busy || measuring} onClick={() => void measure()}>
           {measuring ? 'Measuring…' : 'Check loudness'}
         </button>
       </div>
+      <label className="field folder-field">
+        <span>Folder you keep the DJ tool WAV in (for the Rekordbox XML)</span>
+        <input
+          value={trackFolder}
+          placeholder="e.g. C:\Users\you\Music\Loopwise or /Users/you/Music/Loopwise"
+          spellCheck={false}
+          onChange={(e) => setTrackFolder(e.target.value)}
+        />
+        <em className="muted">
+          {trackFolder && !folderOk
+            ? 'Use the full path, starting with a drive letter (C:\) or a slash (/).'
+            : 'Rekordbox finds tracks by their full path. Move the WAV there after exporting, and export the XML again whenever you change BPM, key or the arrangement.'}
+        </em>
+      </label>
       {lufs !== null && (
         <div className="loudness">
           <div className="lufs">
@@ -155,8 +184,10 @@ export function ExportPanel() {
       {done && (
         <p className="export-done">
           Saved <code>{done}</code>.{' '}
-          {done.endsWith('.mid')
-            ? 'Drag it into your DAW: drums use the standard General MIDI drum map, and bass and keys get their own tracks.'
+          {done.endsWith('.xml')
+            ? 'In Rekordbox Preferences, set "Imported Library" to this file (under Advanced > Database, or Bridge in older versions), and tick "rekordbox xml" under View > Layout. Then right-click the track in the "rekordbox xml" tree and choose Import to Collection: the beat grid and a cue at every section come with it. If the track is already in your collection, remove it first, or Rekordbox keeps its old cues.'
+            : done.endsWith('.mid')
+            ? 'Drag it into your DAW: drums use the standard General MIDI drum map, and bass, chords and melody get their own tracks.'
             : 'BPM, key and section times are in its tags. Load it into Rekordbox, Serato or Mixxx and they should read the BPM and key straight away.'}
         </p>
       )}

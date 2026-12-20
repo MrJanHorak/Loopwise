@@ -213,6 +213,9 @@ details summary { cursor: pointer; color: var(--accent2); }
 .roll-note.ghost { pointer-events: none; opacity: 0.22; border: none; }
 .part-switch button { font-weight: 600; font-size: 0.95rem; }
 .roll-note.muted { opacity: 0.35; }
+.roll-note { cursor: grab; touch-action: none; }
+.roll-note::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: min(6px, 40%); cursor: ew-resize; }
+.roll-note.dragging { cursor: grabbing; }
 .master-field { margin-top: 0.4rem; }
 .master-field select { max-width: 240px; }
 .master-field em { font-style: normal; font-size: 0.8rem; }
@@ -236,3 +239,6 @@ details summary { cursor: pointer; color: var(--accent2); }
 .chip.on { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 600; }
 .sec-purpose { font-size: 0.85rem; color: var(--muted); margin: 0.3rem 0; }
 .sec-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.folder-field { margin-top: 0.6rem; }
+.folder-field input { width: 100%; max-width: 520px; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+.folder-field em { font-style: normal; font-size: 0.78rem; }

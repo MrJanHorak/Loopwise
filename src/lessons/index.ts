@@ -1,6 +1,6 @@
 import { analyze } from '../coach/analyze';
 import { emptyPattern, hitSteps, newProject, patternFrom, type PartId, type Project, type TrackId } from '../project/schema';
-import { AMAPIANO, getStyle, HOUSE, RNB, UK_GARAGE } from '../styles';
+import { AFROBEATS, AMAPIANO, getStyle, HOUSE, RNB, UK_GARAGE } from '../styles';
 import { chordGroups, diatonicChord, soundingPitchClasses } from '../music/chords';
 import { hasKick, isDrop, isDrumsOnly, totalBars, type Section } from '../engine/arrangement';
 import { flatMix } from '../project/mix';
@@ -1049,6 +1049,81 @@ export const AMAPIANO_LESSON_2: Lesson = {
   outro: 'You built an amapiano groove: rolling shakers, a soft kick and a log drum that bounces off the beat. Try moving one log drum note and listen to how much the groove changes.',
 };
 
+export const AFROBEATS_LESSON_2: Lesson = {
+  id: 'afrobeats-2-three-three-two',
+  level: 2,
+  skill: 'Groove',
+  title: 'Afrobeats: the 3-3-2 bounce',
+  styleId: 'afrobeats',
+  summary: 'Learn the 3-3-2 rhythm under Afrobeats, then build the groove around it: a kick that leaves room, rolling shakers and a bass that bounces.',
+  start: () =>
+    newProject({
+      title: 'My first Afrobeats groove',
+      bpm: 124,
+      styleId: 'afrobeats',
+      key: { ...AFROBEATS.defaultKey },
+      // The bright plucked chords are already in: this lesson is about the rhythm.
+      notes: AFROBEATS.exampleNotes?.() ?? [],
+    }),
+  steps: [
+    {
+      title: 'Lay back the tempo',
+      instruction: 'Set the tempo between 95 and 115 BPM. 104 is a good start.',
+      why: 'Afrobeats is slower than house. Its energy comes from where the hits land, so it can afford to relax.',
+      hint: 'Use the BPM box at the top.',
+      check: (p) => inRange(95, 115)(p.bpm),
+    },
+    {
+      title: 'Count 3-3-2',
+      instruction: 'Put quiet snares on steps 1, 4 and 7, and one more on step 11. Right-click each to make it softer, like a rimshot.',
+      why: 'Group the 16 steps as 3 + 3 + 2 and hit the first of each group: steps 1, 4 and 7. This "tresillo" rhythm runs under most Afro and Latin music. It pulls against the beat, and that pull is the bounce.',
+      hint: 'Count "1-2-3, 1-2-3, 1-2" while the loop plays and click on every "1".',
+      highlight: [{ track: 'snare', steps: [0, 3, 6, 10] }],
+      check: (p) => [0, 3, 6, 10].every((s) => p.pattern.snare[s] > 0 && p.pattern.snare[s] < 1),
+    },
+    {
+      title: 'A kick that leaves room',
+      instruction: 'Put kicks on steps 1 and 9, and a pickup kick on step 8. Leave steps 5 and 13 without a kick.',
+      why: 'Unlike house, the kick does not hit every beat. Leaving gaps gives the percussion and bass room to bounce, and the pickup on step 8 pushes into the second half of the bar.',
+      hint: 'Kick row: steps 1, 8 and 9.',
+      highlight: [{ track: 'kick', steps: [0, 7, 8] }],
+      check: (p) => [0, 7, 8].every((s) => p.pattern.kick[s] > 0) && !p.pattern.kick[4] && !p.pattern.kick[12],
+    },
+    {
+      title: 'Claps on 2 and 4',
+      instruction: 'Add claps on steps 5 and 13.',
+      why: 'Claps on beats 2 and 4 are what the crowd dances to. Against the 3-3-2 snares, they make the rhythm feel like two grooves at once.',
+      hint: 'Clap row, the highlighted cells.',
+      highlight: [{ track: 'clap', steps: [4, 12] }],
+      check: (p) => p.pattern.clap[4] > 0 && p.pattern.clap[12] > 0,
+    },
+    {
+      title: 'Rolling shakers',
+      instruction: 'Put closed hats on at least 12 steps, loud on the off-beats (3, 7, 11, 15) and quieter on at least 6 others.',
+      why: 'A shaker played by hand never hits every note the same. Loud off-beats and soft notes in between make it roll.',
+      hint: 'Fill the row, then right-click the ones you want quieter.',
+      highlight: [{ track: 'closedHat', steps: OFFBEATS }],
+      check: (p) => hitSteps(p.pattern.closedHat).length >= 12 && OFFBEATS.every((s) => p.pattern.closedHat[s] === 1) && velocities(p, 'closedHat').filter((v) => v < 1).length >= 6,
+    },
+    {
+      title: 'A bass on the 3-3-2',
+      instruction: 'Add Sub bass notes on steps 1, 4 and 7, the same 3-3-2 as the snares. One more on step 11 is a nice answer.',
+      why: 'When the bass plays the 3-3-2 too, the whole groove locks together. The bass becomes part of the rhythm section, which is how Afrobeats basslines work.',
+      hint: 'Same columns as your quiet snares.',
+      highlight: [{ track: 'bass', steps: [0, 3, 6, 10] }],
+      check: (p) => [0, 3, 6].every((s) => p.pattern.bass[s] > 0),
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Add some swing (10–30%) and get your Coach score to 85 or more.',
+      why: 'Afrobeats is never fully straight: a little swing makes the shakers and rims feel relaxed and human. The coach checks the swing range and the 3-3-2 for this style.',
+      hint: 'The Swing slider is next to the BPM box. Try around 20%.',
+      check: (p) => inRange(0.1, 0.3)(p.swing) && score(p) >= 85,
+    },
+  ],
+  outro: 'You built an Afrobeats groove on the 3-3-2: rims, bass and kick all bounce against the claps on 2 and 4. Try moving one bass note off the 3-3-2 and hear how the groove changes.',
+};
+
 export const LESSONS: Lesson[] = [
   HOUSE_LESSON_1,
   TRAP_LESSON_1,
@@ -1057,6 +1132,7 @@ export const LESSONS: Lesson[] = [
   UKG_LESSON_2,
   DNB_LESSON_2,
   AMAPIANO_LESSON_2,
+  AFROBEATS_LESSON_2,
   RNB_LESSON_3,
   HOOK_LESSON_4,
   ARRANGE_LESSON_5,

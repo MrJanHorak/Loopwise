@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../src/coach/analyze';
 import { newProject, patternFrom, type Pattern } from '../src/project/schema';
-import { AMAPIANO, DNB, HOUSE, TECHNO, UK_GARAGE, type StyleGuide } from '../src/styles';
+import { AFROBEATS, AMAPIANO, DNB, HOUSE, TECHNO, UK_GARAGE, type StyleGuide } from '../src/styles';
 import { useStore } from '../src/project/store';
 import { DEFAULT_SOUND, isDefaultSound } from '../src/project/sound';
 import { defaultSwing } from '../src/project/store';
@@ -24,6 +24,21 @@ describe('techno', () => {
   });
   it('wants a hat on the off-beats', () => {
     expect(ids(TECHNO, edit(TECHNO, { openHat: [] }))).toContain('sig-offbeatHat');
+  });
+});
+
+describe('afrobeats', () => {
+  it('wants the 3-3-2 somewhere, on rims, bass or kick', () => {
+    expect(ids(AFROBEATS)).toEqual([]);
+    const straight = edit(AFROBEATS, { snare: [], bass: [0, 8], kick: [0, 8] });
+    expect(ids(AFROBEATS, straight)).toContain('sig-tresillo');
+    // The bass alone carrying the 3-3-2 is enough.
+    expect(ids(AFROBEATS, edit(AFROBEATS, { snare: [], bass: [0, 3, 6], kick: [0, 8] }))).not.toContain('sig-tresillo');
+  });
+  it('lets the bass hit with the kick and swing up to 30%', () => {
+    expect(ids(AFROBEATS, undefined, { swing: 0.3 })).not.toContain('swing');
+    expect(ids(AFROBEATS, undefined, { swing: 0 })).toContain('swing');
+    expect(ids(AFROBEATS)).not.toContain('kickBassClash');
   });
 });
 

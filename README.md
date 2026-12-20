@@ -4,6 +4,25 @@
 
 Loopwise is a browser studio for people learning to make tracks that DJs can mix: house, hip-hop, R&B, techno, garage, drum & bass, amapiano and Afrobeats. It teaches each style hands-on, coaches you on *your* project (down to the exact step), and exports files that drop straight into Rekordbox, Serato, Traktor or Mixxx with BPM and key already tagged.
 
+![Lesson 1 in the studio: the Beat stage in the middle, the lesson step and the coach on the right](docs/images/studio-lesson.png)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![The Mix stage after "Show me": the coach points at the bass, panned off-centre](docs/images/mix-show-me.png) | ![Chords & melody: an R&B progression placed from the chord palette](docs/images/chords.png) |
+| **Mix.** "Show me" on a coach tip opens the stage and highlights the bass, which is panned off-centre. | **Chords & melody.** Every chord on the palette comes from your key, with Roman numerals and proper names. |
+| ![Finish & compare: loudness, true peak and six-band balance against the built-in reference](docs/images/finish-compare.png) | ![The Lessons page, grouped by level, with Next up and two lessons marked as known](docs/images/lessons.png) |
+| **Finish & compare.** Your track measured against the built-in reference, band by band. | **Lessons.** Grouped by level, with a suggestion for what's next. "I know this" skips a lesson. |
+
+<p>
+  <img src="docs/images/phone.png" width="260" alt="On a phone: the Beat stage, the current lesson step peeking above the stage tabs" />
+  &nbsp;
+  <img src="docs/images/phone-guide.png" width="260" alt="On a phone: the guide sheet pulled up over the studio" />
+</p>
+
+On a phone the stages are tabs along the bottom, and the guide is a sheet that always shows the next step.
+
 ## What works today (v0.17)
 
 - **One stage at a time.** The studio is split into the stages of making a track: Beat, Chords & melody, Sound, Arrange, Mix, and Finish & export. Pick one from the list on the left. Play, tempo, swing, key and the coach score stay at the top. The current lesson step and the coach stay on the right while you work. Starting a lesson, pressing **Go to…** on a lesson step, or pressing **Show me** on a coach tip opens the right stage. Each stage shows how many coach tips point at it. Click the coach score to hide the guide and give the studio the full width. On a phone the stages are tabs along the bottom, and the guide is a sheet that always peeks out with your current lesson step or the coach's top tip.
@@ -58,6 +77,8 @@ npm test         # unit tests (vitest)
 npm run build    # type-check + production build
 ```
 
+To refresh the screenshots, run the dev server on port 5183 (`npm run dev -- --port 5183`), then `npm run screenshots`. The script drives headless Chrome or Edge through the real UI, starting from a fresh profile each time.
+
 ## Docs
 
 - [Styles](docs/styles.md): the nine Style Guides, what the coach expects from each, and how to add a style.
@@ -69,6 +90,6 @@ npm run build    # type-check + production build
 ## Roadmap
 
 1. **MVP (done):** everything in the first plan except MP3 export, which waits on a licence decision (the common encoders are LGPL).
-2. **Grow (in progress):** a Level 9 lesson on finishing in a DAW, a CC0 sample library and sampler.
+2. **Grow (in progress):** a sampler and a CC0 sample library.
 3. **Public launch:** accounts and cloud saves, sharing, a Claude-powered coach chat, community challenges.
 4. **Pro:** analysis of tracks made elsewhere, Serato/Engine cue tags, a desktop app, collaboration.

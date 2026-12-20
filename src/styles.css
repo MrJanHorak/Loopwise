@@ -245,7 +245,7 @@ details summary { cursor: pointer; color: var(--accent2); }
 
 /* Mixer */
 .mix-table { display: flex; flex-direction: column; gap: 2px; overflow-x: auto; }
-.mix-row { display: grid; grid-template-columns: 68px repeat(2, minmax(0, 1fr)) 66px repeat(2, minmax(0, 1fr)); gap: 0.4rem; align-items: center; padding: 0.15rem 0.3rem; border-radius: 6px; min-width: 470px; }
+.mix-row { display: grid; grid-template-columns: 76px repeat(2, minmax(0, 1fr)) 66px repeat(2, minmax(0, 1fr)); gap: 0.4rem; align-items: center; padding: 0.15rem 0.3rem; border-radius: 6px; min-width: 470px; }
 .mix-head { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .mix-row:not(.mix-head):hover { background: var(--panel2); }
 .mix-row.hl { box-shadow: inset 0 0 0 2px var(--bad); background: rgba(248, 113, 113, 0.08); }
@@ -294,3 +294,18 @@ details summary { cursor: pointer; color: var(--accent2); }
 .ab { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.6rem; }
 .ab p { flex-basis: 100%; margin: 0; }
 .check-label { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; }
+
+/* EQ */
+.mix-name.eq-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0.15rem 0.35rem; font-size: 0.8rem; text-align: left; background: transparent; border-color: transparent; white-space: nowrap; }
+.mix-name.eq-btn:hover:not(:disabled) { border-color: var(--line); }
+.mix-name.eq-btn.set { color: var(--accent2); }
+.mix-name.eq-btn.on { border-color: var(--accent2); }
+.eq-caret { font-size: 0.65rem; color: var(--muted); margin-left: 0.2rem; }
+.eq-row { display: grid; grid-template-columns: 1fr 2fr 1fr auto; gap: 0.4rem 0.75rem; align-items: start; padding: 0.4rem 0.5rem 0.6rem; margin: 0 0 0.3rem; background: var(--panel2); border-radius: 8px; font-size: 0.78rem; min-width: 450px; }
+.eq-band { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.eq-cap { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+.eq-mid { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; }
+.eq-mid .eq-band { flex: 1 1 7rem; }
+.eq-spots { display: flex; flex-wrap: wrap; gap: 0.25rem; flex-basis: 100%; }
+.eq-spots .chip { padding: 0.1rem 0.4rem; font-size: 0.7rem; }
+.eq-row > button { align-self: center; }

@@ -2,6 +2,7 @@ import { CoachPanel } from './CoachPanel';
 import { ExportPanel } from './ExportPanel';
 import { LessonPanel } from './LessonPanel';
 import { PianoRoll } from './PianoRoll';
+import { MixerPanel } from './MixerPanel';
 import { StepGrid } from './StepGrid';
 import { StyleCard } from './StyleCard';
 import { Transport } from './Transport';
@@ -30,6 +31,7 @@ export function App() {
             <StepGrid playStep={step} />
           </section>
           <PianoRoll playStep={step} />
+          <MixerPanel />
           <ExportPanel />
         </div>
         <aside className="col right">

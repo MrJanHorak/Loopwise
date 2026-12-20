@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { LESSONS, progress } from '../lessons';
+import { COMING_SOON, LESSONS, progress } from '../lessons';
 import { useStore } from '../project/store';
 import { hitSteps, TRACK_IDS } from '../project/schema';
 
@@ -27,7 +27,18 @@ export function LessonPanel() {
       <section className="panel lessons">
         <h2>Learn</h2>
         <p className="muted">Short, hands-on lessons. Every step explains <em>why</em>, not just what to click.</p>
-        {LESSONS.map((l) => (
+        {[...LESSONS.map((l) => ({ ...l, soon: false })), ...COMING_SOON.map((c) => ({ ...c, id: `soon-${c.level}`, soon: true }))]
+          .sort((a, b) => a.level - b.level)
+          .map((l) =>
+            l.soon ? (
+              <div key={l.id} className="lesson-card locked">
+                <div className="lesson-meta">
+                  Level {l.level} · {l.skill}
+                </div>
+                <h3>{l.title}</h3>
+                <p>{l.summary} Coming soon.</p>
+              </div>
+            ) : (
           <div key={l.id} className="lesson-card">
             <div className="lesson-meta">
               Level {l.level} · {l.skill}
@@ -38,12 +49,8 @@ export function LessonPanel() {
               Start lesson
             </button>
           </div>
-        ))}
-        <div className="lesson-card locked">
-          <div className="lesson-meta">Level 6 · Sound design</div>
-          <h3>Shape your own sounds</h3>
-          <p>Envelopes, filters and layering: make the kick, bass and lead your own. Coming soon.</p>
-        </div>
+            ),
+          )}
       </section>
     );
   }

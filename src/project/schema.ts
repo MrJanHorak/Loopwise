@@ -1,5 +1,6 @@
 import type { MusicalKey } from '../music/keys';
 import type { Note } from '../music/chords';
+import { flatMix, normalizeMix, type Mix } from './mix';
 import { cloneArrangement, DJ_TOOL, normalizeArrangement, type Section } from '../engine/arrangement';
 
 export type { Note } from '../music/chords';
@@ -15,6 +16,17 @@ export type TrackId = DrumVoice | 'bass';
 /** Everything that can be muted or switched on per arrangement section: step tracks plus the piano-roll keys. */
 export type PartId = TrackId | 'keys' | 'lead';
 export const PART_IDS: PartId[] = ['kick', 'snare', 'clap', 'closedHat', 'openHat', 'bass', 'keys', 'lead'];
+/** Display names, the same everywhere a part is named (mixer, arrangement). */
+export const PART_LABELS: Record<PartId, string> = {
+  kick: 'Kick',
+  clap: 'Clap',
+  snare: 'Snare',
+  closedHat: 'Closed hat',
+  openHat: 'Open hat',
+  bass: 'Bass',
+  keys: 'Chords',
+  lead: 'Melody',
+};
 /** The two piano-roll parts: chords (keys) and melody (lead). */
 export type NotePart = 'keys' | 'lead';
 
@@ -56,6 +68,8 @@ export interface Project {
   masterTarget: number | null;
   /** Sections of the exported DJ tool, in order. */
   arrangement: Section[];
+  /** Mixer settings per part. */
+  mix: Mix;
 }
 
 export const VELOCITY_LEVELS = [1, 0.7, 0.45] as const;
@@ -88,6 +102,7 @@ export function newProject(partial: Partial<Project> = {}): Project {
     mutes: noMutes(),
     masterTarget: -11,
     arrangement: cloneArrangement(DJ_TOOL),
+    mix: flatMix(),
     ...partial,
   };
 }
@@ -166,6 +181,7 @@ export function normalizeProject(raw: unknown): Project {
     masterTarget:
       r.masterTarget === null ? null : Number.isFinite(Number(r.masterTarget)) && r.masterTarget !== undefined ? Math.min(-6, Math.max(-20, Number(r.masterTarget))) : base.masterTarget,
     arrangement: normalizeArrangement(r.arrangement),
+    mix: normalizeMix(r.mix),
   };
 }
 

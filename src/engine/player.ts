@@ -1,5 +1,6 @@
 import type { Project } from '../project/schema';
-import { createMaster, loopSteps, scheduleStep } from './schedule';
+import { createMixer, loopSteps, scheduleStep } from './schedule';
+import type { Mixer } from './mixer';
 import { stepDuration } from './timing';
 
 /**
@@ -8,7 +9,7 @@ import { stepDuration } from './timing';
  */
 export class Player {
   private ctx: AudioContext | null = null;
-  private master: GainNode | null = null;
+  private mixer: Mixer | null = null;
   private timer: number | null = null;
   private nextStep = 0;
   private nextTime = 0;
@@ -25,13 +26,10 @@ export class Player {
 
   async start() {
     if (this.playing) return;
-    if (!this.ctx) {
-      this.ctx = new AudioContext({ latencyHint: 'interactive' });
-      this.master = createMaster(this.ctx).input;
-    }
-    await this.ctx.resume();
+    this.ensureContext();
+    await this.ctx!.resume();
     this.nextStep = 0;
-    this.nextTime = this.ctx.currentTime + 0.06;
+    this.nextTime = this.ctx!.currentTime + 0.06;
     this.queue = [];
     this.timer = window.setInterval(() => this.tick(), 25);
     this.tick();
@@ -54,19 +52,24 @@ export class Player {
 
   /** Play a single sound right away, e.g. when a learner clicks a step. */
   async audition(fn: (ctx: BaseAudioContext, out: AudioNode, time: number) => void) {
-    if (!this.ctx) {
-      this.ctx = new AudioContext({ latencyHint: 'interactive' });
-      this.master = createMaster(this.ctx).input;
-    }
-    await this.ctx.resume();
-    fn(this.ctx, this.master!, this.ctx.currentTime + 0.01);
+    this.ensureContext();
+    await this.ctx!.resume();
+    fn(this.ctx!, this.mixer!.out, this.ctx!.currentTime + 0.01);
+  }
+
+  private ensureContext() {
+    if (this.ctx) return;
+    this.ctx = new AudioContext({ latencyHint: 'interactive' });
+    this.mixer = createMixer(this.ctx, this.getProject());
   }
 
   private tick() {
     const ctx = this.ctx!;
     const project = this.getProject();
+    // Mixer moves take effect within one tick (25 ms), even mid-loop.
+    this.mixer!.apply(project.mix);
     while (this.nextTime < ctx.currentTime + 0.12) {
-      scheduleStep(ctx, this.master!, project, this.nextStep, this.nextTime);
+      scheduleStep(ctx, this.mixer!, project, this.nextStep, this.nextTime);
       this.queue.push({ step: this.nextStep, time: this.nextTime });
       this.nextTime += stepDuration(project.bpm);
       // Count through the whole chord loop; the drums wrap every bar inside scheduleStep.

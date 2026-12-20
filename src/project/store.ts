@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { MusicalKey } from '../music/keys';
 import { getStyle } from '../styles';
 import { LESSONS } from '../lessons';
+import { flatMix, normalizeMix, type ChannelMix } from './mix';
 import { cloneArrangement, DJ_TOOL, MAX_BARS, MAX_SECTIONS, totalBars, type Section } from '../engine/arrangement';
 import {
   clampBpm,
@@ -66,6 +67,11 @@ interface State {
   setHighlight: (h: Highlight) => void;
   /** Sections the coach points at ("Show me" on an arrangement tip). */
   sectionHighlight: number[] | null;
+  /** Mixer channels the coach points at. */
+  mixHighlight: PartId[] | null;
+  setMixHighlight: (parts: PartId[] | null) => void;
+  setChannel: (part: PartId, patch: Partial<ChannelMix>) => void;
+  resetMix: () => void;
   /** Folder the learner keeps exported WAVs in, for the Rekordbox XML. A setting, not part of the project. */
   trackFolder: string;
   setTrackFolder: (folder: string) => void;
@@ -91,6 +97,7 @@ export const useStore = create<State>()(
       highlight: null,
       sectionHighlight: null,
       trackFolder: '',
+      mixHighlight: null,
 
       setCell: (track, step, value) =>
         set((s) => {
@@ -185,12 +192,20 @@ export const useStore = create<State>()(
       startLesson: (id) => {
         const lesson = LESSONS.find((l) => l.id === id);
         if (!lesson) return;
-        set({ project: lesson.start(), lessonId: id, highlight: null, sectionHighlight: null });
+        set({ project: lesson.start(), lessonId: id, highlight: null, sectionHighlight: null, mixHighlight: null });
       },
 
-      exitLesson: () => set({ lessonId: null, highlight: null, sectionHighlight: null }),
+      exitLesson: () => set({ lessonId: null, highlight: null, sectionHighlight: null, mixHighlight: null }),
       setHighlight: (highlight) => set({ highlight }),
       setSectionHighlight: (sectionHighlight) => set({ sectionHighlight }),
+      setMixHighlight: (mixHighlight) => set({ mixHighlight }),
+      setChannel: (part, patch) =>
+        set((s) => {
+          // normalizeMix keeps every value in range (and stops the kick ducking itself).
+          const mix = normalizeMix({ ...s.project.mix, [part]: { ...s.project.mix[part], ...patch } });
+          return { ...update(s, { mix }), mixHighlight: null };
+        }),
+      resetMix: () => set((s) => ({ ...update(s, { mix: flatMix() }), mixHighlight: null })),
       setTrackFolder: (trackFolder) => set({ trackFolder: trackFolder.slice(0, 500) }),
 
       updateSection: (index, patch) => {

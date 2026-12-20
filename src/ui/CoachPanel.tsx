@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
-import { analyze, type Finding } from '../coach/analyze';
-import { useFreshFinish, useStore } from '../project/store';
+import { useState } from 'react';
+import type { Finding } from '../coach/analyze';
+import { useStore } from '../project/store';
 import { getStyle } from '../styles';
+import { stageForFinding } from './stages';
+import { useCoachReport } from './useCoach';
 
 const SEVERITY = { 3: 'Fix first', 2: 'Important', 1: 'Polish' } as const;
 
@@ -34,10 +36,12 @@ function Tip({ f }: { f: Finding }) {
             setMixHighlight(f.mix ?? null);
             setSoundHighlight(f.sound ?? null);
             setEqHighlight(f.eq ?? null);
-            if (f.sound) document.querySelector('.sound-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            if (f.mix) document.querySelector('.mixer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            if (f.finish && !f.mix && !f.sound) document.querySelector('.finish-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            if (f.sections) document.querySelector('.arr-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            useStore.getState().setView(stageForFinding(f));
+            // The stage shows on the next render; then bring the highlighted row or section into view.
+            setTimeout(() => {
+              const target = [...document.querySelectorAll<HTMLElement>('.workspace .hl')].find((el) => el.offsetParent !== null);
+              target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 60);
           }}
         >
           Show me
@@ -50,8 +54,7 @@ function Tip({ f }: { f: Finding }) {
 export function CoachPanel() {
   const project = useStore((s) => s.project);
   const style = getStyle(project.styleId);
-  const measured = useFreshFinish();
-  const report = useMemo(() => analyze(project, style, measured), [project, style, measured]);
+  const report = useCoachReport();
   const [showAll, setShowAll] = useState(false);
   const tips = showAll ? report.findings : report.top;
   const grade = report.score >= 90 ? 'great' : report.score >= 70 ? 'good' : 'work';

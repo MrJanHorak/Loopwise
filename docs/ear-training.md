@@ -1,6 +1,6 @@
 # Ear training
 
-The **Ear training** panel (left column, under the lessons) has short A/B listening quizzes. Each question renders two versions of the same loop. You flip between them while they play in sync, then say which one has the change, or, for EQ, where the boost is.
+**Ear training** (under Learn in the stage list) has short A/B listening quizzes. Each question renders two versions of the same loop. You flip between them while they play in sync, then say which one has the change, or, for EQ, where the boost is.
 
 ## The quizzes
 

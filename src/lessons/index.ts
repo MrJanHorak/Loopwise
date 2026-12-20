@@ -16,6 +16,8 @@ export interface LessonStep {
   why: string;
   hint: string;
   highlight?: { track: PartId; steps: number[] }[];
+  /** The studio stage this step is done in, when it isn't the lesson's usual one (see src/ui/stages.ts). */
+  stage?: 'beat' | 'chords' | 'sound' | 'arrange' | 'mix' | 'finish';
   check: (p: Project, ctx: LessonContext) => boolean;
 }
 
@@ -288,7 +290,7 @@ export const RNB_LESSON_3: Lesson = {
   steps: [
     {
       title: 'The home chord',
-      instruction: 'In Keys & chords, pick the "i" chord (Fm) on the palette and click the first column of bar 1.',
+      instruction: 'In Chords & melody, pick the "i" chord (Fm) on the palette and click the first column of bar 1.',
       why: 'Every key has a home chord, built on its first note. It feels like rest. Songs leave home and come back, and that journey is what moves people.',
       hint: 'The highlighted column is bar 1, beat 1. Any row works: the palette places the whole chord.',
       highlight: [{ track: 'keys', steps: [0] }],
@@ -361,7 +363,7 @@ export const HOOK_LESSON_4: Lesson = {
   steps: [
     {
       title: 'A two-bar motif',
-      instruction: 'In Keys & chords, switch to Melody. Place 3 to 8 short notes in bars 1 and 2.',
+      instruction: 'In Chords & melody, switch to Melody. Place 3 to 8 short notes in bars 1 and 2.',
       why: 'A hook starts as a "motif": a tiny musical idea, short enough to remember after one listen. Fewer notes with space between them is easier to remember than a long run.',
       hint: 'Length 1/8 is a good start. Stay on the lighter rows: those notes are in the key.',
       highlight: [{ track: 'lead', steps: [0, 4, 8, 12, 16, 20, 24, 28] }],
@@ -441,7 +443,7 @@ export const ARRANGE_LESSON_5: Lesson = {
   steps: [
     {
       title: 'An intro for the DJ',
-      instruction: 'In "Make it DJ-ready", press Duplicate on the Loop section. Then click the first one, name it Intro, make it 16 bars and switch off Bass, Chords and Melody.',
+      instruction: 'In Arrange, press Duplicate on the Loop section. Then click the first one, name it Intro, make it 16 bars and switch off Bass, Chords and Melody.',
       why: 'A DJ mixes your track in over the end of another one. For those first 16 bars both tracks play at once: if yours has a bassline or chords, they clash with the other track\'s. Drums alone blend with anything.',
       hint: 'Keep the Kick on: the DJ needs it to line up the beats.',
       check: (p) => djEnd(p.arrangement[0]) && p.arrangement.length >= 2,
@@ -641,7 +643,7 @@ export const EQ_LESSON_7: Lesson = {
   steps: [
     {
       title: 'Take the boom out of the chords',
-      instruction: 'In the Mixer, open the Chords EQ (the EQ button at the end of the row) and bring Low back to 0 dB or below.',
+      instruction: 'In the Mixer, click "Chords" at the start of its row to open its EQ, and bring Low back to 0 dB or below.',
       why: 'An EQ turns ranges of frequencies up or down. The Low band (below 120 Hz) is the bass\'s home. Chords boosted there stack boom on top of the bassline.',
       hint: 'Double-click a slider to snap it back to 0.',
       check: (p) => p.mix.keys.eqLow <= 0,
@@ -679,6 +681,7 @@ export const EQ_LESSON_7: Lesson = {
       instruction: 'In "Finish & compare", press Measure. Clear every mixing and finishing tip and get the score to 85 or more.',
       why: 'EQ moves interact: cutting one part makes room for another. Measuring checks the result as a whole, the way a club system will play it.',
       hint: '"Show me" on an EQ tip opens the right channel\'s EQ.',
+      stage: 'finish',
       check: (p, c) =>
         c.fresh &&
         !!c.finish &&
@@ -720,6 +723,7 @@ export const FINISH_LESSON_8: Lesson = {
       instruction: 'The coach says the low end is thin. Raise the kick and bass faders in the Mixer, then measure again.',
       why: 'In dance music the sub carries more energy than anything else: it is what moves people on a club system. On laptop speakers you can barely hear it, which is why tracks made on laptops often come out thin.',
       hint: 'Try putting both back near 0 dB. Watch the Sub and Bass bars grow.',
+      stage: 'mix',
       check: (p, c) => { const ids = measuredIds(p, c.finish); return !!ids && !ids.includes('finishThin'); },
     },
     {
@@ -727,6 +731,7 @@ export const FINISH_LESSON_8: Lesson = {
       instruction: 'The chords are 6 dB too loud and pile up in the low mids. Turn them down toward 0 dB (a low cut of 200 Hz on chords and melody helps too), then measure again.',
       why: 'Chords played low pile energy into 250–800 Hz, right above the bass. Clearing that range lets the bassline speak and makes the whole mix sound more open.',
       hint: 'The Low mids bar should sit clearly below the Bass bar.',
+      stage: 'mix',
       check: (p, c) => { const ids = measuredIds(p, c.finish); return !!ids && !ids.includes('finishThin') && !ids.includes('finishMud'); },
     },
     {
@@ -734,6 +739,7 @@ export const FINISH_LESSON_8: Lesson = {
       instruction: 'The hats are louder than the music. Turn them down (or lower their Brightness), then measure again.',
       why: 'The ear is very sensitive to high frequencies, and a club system plays them loud. Too much air sounds exciting for a minute and tiring after that, and DJs often boost highs, which makes it worse.',
       hint: 'The Air bar should end up below the Mids bar.',
+      stage: 'mix',
       check: (p, c) => { const ids = measuredIds(p, c.finish); return !!ids && !['finishThin', 'finishMud', 'finishBright'].some((id) => ids.includes(id)); },
     },
     {
@@ -820,7 +826,8 @@ export const TECHNO_LESSON_1: Lesson = {
       title: 'A kick that punches',
       instruction: 'In Sound design, open the Kick tab and press "Punchy techno", or set Punch to 220 Hz or more and Decay to 0.35 s or less.',
       why: 'A higher starting pitch gives the kick a hard attack, and a short decay leaves room for the rolling bass. Techno kicks hit hard and get out of the way.',
-      hint: 'Sound design is just above the Mixer. Press Play while you turn the knobs.',
+      hint: 'Sound is in the list of stages on the left. Press Play while you turn the knobs.',
+      stage: 'sound',
       check: (p) => p.sound.kick.punch >= 220 && p.sound.kick.decay <= 0.35,
     },
     {
@@ -1027,7 +1034,8 @@ export const AMAPIANO_LESSON_2: Lesson = {
       title: 'Find the log drum',
       instruction: 'In Sound design, open the Bass tab and press "Log drum".',
       why: 'The log drum is a short, woody, pitched bass: the sound of amapiano. It started as a sound in FL Studio and became the heart of a whole genre.',
-      hint: 'Sound design is just above the Mixer. Press "Hear it" to try the sound on its own.',
+      hint: 'Sound is in the list of stages on the left. Press "Hear it" to try the sound on its own.',
+      stage: 'sound',
       check: (p) => p.sound.bass.wave === 'square' && p.sound.bass.cutoff <= 1000,
     },
     {

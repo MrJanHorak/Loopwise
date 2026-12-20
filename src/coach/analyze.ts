@@ -79,7 +79,7 @@ export function kickHzFor(pc: number): number {
   return Math.round(hz * 10) / 10;
 }
 
-const ARR_FIX = 'Edit it in "Make it DJ-ready" below: click the section, then switch parts on or off or change its length.';
+const ARR_FIX = 'Edit it in Arrange: click the section, then switch parts on or off or change its length.';
 
 export const RULES: Record<string, Rule> = {
   soundKickTail(p, s) {
@@ -609,7 +609,7 @@ export const RULES: Record<string, Rule> = {
       severity: 1,
       title: `${s.name} needs chords`,
       why: `${s.name} lives in its chords: they carry the mood and give the vocal something to sit on. Drums alone sound like a sketch.`,
-      fix: `Pick a chord from the palette in Keys & chords and place one per bar. Try ${s.harmony.progression}.`,
+      fix: `Pick a chord from the palette in Chords & melody and place one per bar. Try ${s.harmony.progression}.`,
       highlight: [{ track: 'keys', steps: [0, 16, 32, 48] }],
     };
   },

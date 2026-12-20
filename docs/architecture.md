@@ -56,10 +56,20 @@ src/lessons/   lessons and their step checks
 src/ear/       ear training quizzes, levels and progress
 src/coach/     rule-based coach, loudness, spectrum and finishing checks
 src/export/    WAV, ID3, MIDI, stems and ZIP, mastering, Rekordbox XML, DJ export naming
-src/ui/        React components
+src/ui/        React components; App.tsx lays out the top bar, stage list, workspace and guide rail;
+               stages.ts lists the stages and maps lesson steps and coach tips to them
 tests/         vitest unit tests (node environment)
 docs/          these pages
 ```
+
+## Screen layout
+
+- **Top bar** (sticky): play, title, style, tempo, swing, key, and the coach score.
+- **Stage list** (left, sticky): Beat, Chords & melody, Sound, Arrange, Mix, Finish & export, then Lessons and Ear training. The store's `view` holds the one on screen and is saved with the project.
+- **Workspace** (middle): only the current stage. Every stage stays mounted and the others are hidden, so switching never stops an export, a measurement or an A/B comparison.
+- **Guide rail** (right, sticky, scrolls on its own): the current lesson step, the coach and the style's recipe card.
+
+Below 1180 px the stage list becomes a row of tabs. Below 820 px everything is one column, with the lesson step above the workspace.
 
 ## Testing
 

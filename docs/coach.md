@@ -10,7 +10,7 @@ The coach reads the project itself (every step, note, mixer setting and sound) a
 - **Top three.** The panel shows the three most severe tips at a time, each with:
   - **why** it matters;
   - **what to try**;
-  - a **Show me** button. It highlights the steps, opens the mixer channel or its EQ, or opens the instrument in Sound design.
+  - a **Show me** button. It opens the stage that fixes the tip, then highlights the steps, opens the mixer channel or its EQ, or opens the instrument in Sound design. `stageForFinding()` in `src/ui/stages.ts` picks the stage from the fields below.
 - **Strengths.** The panel also lists what you got right, so learners see progress, not only problems.
 - **Style-aware.** Every rule is judged against the current style (see [Styles](styles.md)). Switching style re-judges the same beat.
 

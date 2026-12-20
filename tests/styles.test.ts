@@ -9,8 +9,8 @@ describe('style guides', () => {
   const available = STYLES.filter((s) => s.available);
 
   it('has eight styles ready and Afrobeats coming', () => {
-    expect(available.map((s) => s.id)).toEqual(['house', 'boombap', 'trap', 'rnb', 'techno', 'ukg', 'dnb', 'amapiano']);
-    expect(STYLES.filter((s) => !s.available).map((s) => s.id)).toEqual(['afrobeats']);
+    expect(available.map((s) => s.id)).toEqual(['house', 'boombap', 'trap', 'rnb', 'techno', 'ukg', 'dnb', 'amapiano', 'afrobeats']);
+    expect(STYLES.filter((s) => !s.available)).toEqual([]);
   });
 
   it.each(available.map((s) => [s.name, s] as const))('%s example loop scores 100 against its own recipe', (_, style) => {

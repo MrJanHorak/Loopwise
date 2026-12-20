@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../src/coach/analyze';
-import { AMAPIANO_LESSON_2, DNB_LESSON_2, LESSONS, progress, TECHNO_LESSON_1, UKG_LESSON_2, type Lesson } from '../src/lessons';
-import { getStyle } from '../src/styles';
+import { AFROBEATS_LESSON_2, AMAPIANO_LESSON_2, DNB_LESSON_2, LESSONS, progress, TECHNO_LESSON_1, UKG_LESSON_2, type Lesson } from '../src/lessons';
+import { getStyle, STYLES } from '../src/styles';
 import type { Project, TrackId } from '../src/project/schema';
 import { PRESETS, type Instrument, type Sound } from '../src/project/sound';
 
@@ -83,8 +83,20 @@ describe('genre lessons', () => {
     ]);
   });
 
+  it('afrobeats: 3-3-2', () => {
+    walk(AFROBEATS_LESSON_2, [
+      (p) => ({ ...p, bpm: 104 }),
+      (p) => put(p, 'snare', all([0, 3, 6, 10], 0.45)),
+      (p) => put(p, 'kick', { 0: 1, 7: 0.7, 8: 0.9 }),
+      (p) => put(p, 'clap', all([4, 12], 0.7)),
+      (p) => put(p, 'closedHat', { ...all([0, 1, 4, 5, 8, 9, 12, 13], 0.45), ...all([2, 6, 10, 14]) }),
+      (p) => put(p, 'bass', { 0: 1, 3: 0.7, 6: 1, 10: 0.7 }),
+      (p) => ({ ...p, swing: 0.2 }),
+    ]);
+  });
+
   it('lists the genre lessons with their levels', () => {
-    expect(LESSONS.slice(0, 7).map((l) => [l.styleId, l.level])).toEqual([
+    expect(LESSONS.slice(0, 8).map((l) => [l.styleId, l.level])).toEqual([
       ['house', 1],
       ['trap', 1],
       ['techno', 1],
@@ -92,7 +104,10 @@ describe('genre lessons', () => {
       ['ukg', 2],
       ['dnb', 2],
       ['amapiano', 2],
+      ['afrobeats', 2],
     ]);
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
+    // Every style has at least one lesson.
+    expect(STYLES.filter((s) => !LESSONS.some((l) => l.styleId === s.id)).map((s) => s.id)).toEqual([]);
   });
 });

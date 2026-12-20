@@ -1,4 +1,4 @@
-import { emptyPattern, patternFrom, type Note } from '../project/schema';
+import { patternFrom, type Note } from '../project/schema';
 import { diatonicChord, type ChordSize } from '../music/chords';
 import type { MusicalKey } from '../music/keys';
 import type { StyleGuide } from './types';
@@ -540,21 +540,83 @@ export const AMAPIANO: StyleGuide = {
   ],
 };
 
-const comingSoon = (id: string, name: string, family: string, min: number, max: number, tagline: string): StyleGuide => ({
-  id,
-  name,
-  family,
-  available: false,
-  tagline,
-  tempo: { min, max, typical: Math.round((min + max) / 2) },
-  swing: { min: 0, max: 0.3 },
-  defaultKey: { tonic: 9, mode: 'minor' },
-  kickBass: 'separate',
-  bassMaxSteps: 2,
-  recipe: [],
-  example: emptyPattern(),
-  listenFor: [],
-});
+export const AFROBEATS: StyleGuide = {
+  id: 'afrobeats',
+  name: 'Afrobeats',
+  family: 'Afro',
+  available: true,
+  tagline: 'West African pop grooves: a bouncing 3-3-2 rhythm, rolling shakers, a melodic bass and bright, happy chords.',
+  tempo: { min: 95, max: 115, typical: 104 },
+  swing: { min: 0.1, max: 0.3 },
+  defaultKey: { tonic: 7, mode: 'major' },
+  kickBass: 'layer',
+  bassMaxSteps: 4,
+  // Shakers run all the way through, so the top end sits a little higher than in house.
+  airAllowance: 3,
+  harmony: { wantsChords: true, extended: false, progression: 'I – V – vi – IV, played as short, guitar-like plucks off the beat' },
+  recipe: [
+    {
+      label: 'Tempo',
+      what: '95–115 BPM. Most Afrobeats sits around 100–108.',
+      why: 'Slower than house and laid back. The groove comes from where the hits land, not from speed, so there is room for the percussion to bounce.',
+    },
+    {
+      label: 'The 3-3-2',
+      what: 'Count 16ths in groups of 3, 3 and 2: hits on steps 1, 4 and 7, then a rest. A quiet rim or snare plays it, and the bass often follows it.',
+      why: 'This rhythm, the "tresillo", runs under most Afro and Latin music. It pulls against the straight beat, which is what makes the groove bounce instead of march.',
+    },
+    {
+      label: 'Kick',
+      what: 'Not four-on-the-floor: a kick on 1, one on 9, and a pickup just before it on step 8.',
+      why: 'The kick leaves gaps for the percussion and the bass. The pickup on step 8 gives the second half of the bar its push.',
+    },
+    {
+      label: 'Shakers and claps',
+      what: 'A 16th-note shaker with loud off-beats, and claps on beats 2 and 4 (steps 5 and 13).',
+      why: 'The shaker is the motor; the claps give dancers something to move on. Mixed shaker volumes make it sound hand-played.',
+    },
+    {
+      label: 'Swing',
+      what: '10–30%.',
+      why: 'Afrobeats is never fully straight. A little swing makes the shakers and rims feel human and relaxed.',
+    },
+    {
+      label: 'Harmony',
+      what: 'Simple, bright major chords (I – V – vi – IV), played as short plucks between the beats, like a highlife guitar.',
+      why: 'Afrobeats grew out of highlife and Afro-pop: happy, singable chords that leave space for the vocal hook.',
+    },
+  ],
+  example: patternFrom({
+    kick: { 0: 1, 7: 0.7, 8: 0.9 },
+    snare: { 3: 0.45, 6: 0.45, 10: 0.45 },
+    clap: { 4: 0.8, 12: 0.8 },
+    closedHat: { 0: 0.3, 1: 0.2, 2: 0.6, 3: 0.2, 4: 0.3, 5: 0.2, 6: 0.6, 7: 0.2, 8: 0.3, 9: 0.2, 10: 0.6, 11: 0.2, 12: 0.3, 13: 0.2, 14: 0.6 },
+    openHat: { 15: 0.4 },
+    bass: { 0: 1, 3: 0.8, 6: 0.9, 10: 0.8 },
+  }),
+  exampleNotes: () => stabs({ tonic: 7, mode: 'major' }, [0, 4, 5, 3], 3, [2, 6, 10, 14], 2),
+  exampleSound: { snare: PRESET('snare', 'Tight trap') },
+  signatures: [
+    {
+      id: 'tresillo',
+      severity: 1,
+      track: 'snare',
+      broken: (p) => {
+        // The 3-3-2 "tresillo" (steps 1, 4, 7: gaps of 3, 3 and 2) can live on any part: rim, bass or kick.
+        const on = (x: number) => p.snare[x] + p.bass[x] + p.kick[x] > 0;
+        return [3, 6].some(on) ? null : [3, 6, 10];
+      },
+      title: 'Add the 3-3-2 bounce',
+      why: 'Afrobeats bounces on the 3-3-2 "tresillo": hits on steps 1, 4 and 7. Without anything on steps 4 or 7, the groove sits straight on the beat and loses its lilt.',
+      fix: 'Put quiet snares (rims) on steps 4, 7 and 11, or move some bass notes there.',
+    },
+  ],
+  listenFor: [
+    'Count along "1-2-3, 1-2-3, 1-2": the rim and bass hit on the ones.',
+    'Notice the kick is not on every beat. Where does it leave room?',
+    'Listen to how short and bright the chords are, like a guitar.',
+  ],
+};
 
 export const STYLES: StyleGuide[] = [
   HOUSE,
@@ -565,7 +627,7 @@ export const STYLES: StyleGuide[] = [
   UK_GARAGE,
   DNB,
   AMAPIANO,
-  comingSoon('afrobeats', 'Afrobeats', 'Afro', 100, 115, 'Syncopated percussion, bouncing bass and sung hooks.'),
+  AFROBEATS,
 ];
 
 export function getStyle(id: string): StyleGuide {

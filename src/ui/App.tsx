@@ -1,6 +1,7 @@
 import { CoachPanel } from './CoachPanel';
 import { ExportPanel } from './ExportPanel';
 import { LessonPanel } from './LessonPanel';
+import { EarTrainingPanel } from './EarTrainingPanel';
 import { PianoRoll } from './PianoRoll';
 import { MixerPanel } from './MixerPanel';
 import { SoundPanel } from './SoundPanel';
@@ -26,6 +27,7 @@ export function App() {
       <main className="layout">
         <aside className="col left">
           <LessonPanel />
+          <EarTrainingPanel />
         </aside>
         <div className="col center">
           <section className="panel studio">

@@ -309,3 +309,17 @@ details summary { cursor: pointer; color: var(--accent2); }
 .eq-spots { display: flex; flex-wrap: wrap; gap: 0.25rem; flex-basis: 100%; }
 .eq-spots .chip { padding: 0.1rem 0.4rem; font-size: 0.7rem; }
 .eq-row > button { align-self: center; }
+
+/* Ear training */
+.ear-quizzes { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.2rem 0 0.4rem; }
+.ear-lv { font-size: 0.7rem; opacity: 0.75; margin-left: 0.15rem; }
+.ear-source { display: flex; align-items: center; gap: 0.35rem; margin: 0 0 0.6rem; flex-wrap: wrap; }
+.ear-question { display: flex; flex-direction: column; gap: 0.55rem; }
+.ear-ab { display: flex; align-items: center; gap: 0.4rem; }
+.ear-ab .seg button { font-size: 0.95rem; padding: 0.4rem 0.9rem; }
+.ear-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.chip.right { background: var(--good); border-color: var(--good); color: #062b12; font-weight: 600; opacity: 1; }
+.chip.wrong { background: transparent; border-color: var(--bad); color: var(--bad); opacity: 1; }
+.ear-result { padding: 0.5rem 0.6rem; border-radius: 8px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.ear-result.good { background: rgba(74, 222, 128, 0.1); border: 1px solid rgba(74, 222, 128, 0.4); }
+.ear-result.bad { background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.4); }

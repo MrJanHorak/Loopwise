@@ -1,5 +1,5 @@
 import { DRUM_IDS, hitSteps, TRACKS, type PartId, type Project, type TrackId } from '../project/schema';
-import { chordGroups, inKey, nameChord } from '../music/chords';
+import { chordGroups, inKey, nameChord, soundingPitchClasses } from '../music/chords';
 import { spell } from '../music/keys';
 import type { StyleGuide } from '../styles';
 
@@ -205,16 +205,71 @@ export const RULES: Record<string, Rule> = {
   },
 
   outOfKey(p) {
-    const out = p.notes.filter((n) => !inKey(n.pitch, p.key));
+    const keys = p.notes.filter((n) => !inKey(n.pitch, p.key));
+    const lead = p.lead.filter((n) => !inKey(n.pitch, p.key));
+    const out = [...keys, ...lead];
     if (out.length === 0) return null;
     const names = [...new Set(out.map((n) => spell(n.pitch, p.key)))].join(', ');
+    const where = keys.length && lead.length ? 'chords and melody' : keys.length ? 'chords' : 'melody';
     return {
       id: 'outOfKey',
       severity: 2,
       title: `${out.length} note${out.length > 1 ? 's' : ''} outside the key (${names})`,
-      why: 'Notes outside the key clash with the bass and the other chords unless you use them on purpose. They show up red in the piano roll.',
-      fix: 'Delete the red notes, or rebuild the chord from the palette: every palette chord is in your key.',
-      highlight: [{ track: 'keys', steps: [...new Set(out.map((n) => n.step))] }],
+      why: `Notes outside the key clash with the bass and the chords unless you use them on purpose. They show up red in the piano roll (${where}).`,
+      fix: 'Delete the red notes or move them to a row that is not darkened. Every chord on the palette is already in your key.',
+      highlight: [
+        ...(keys.length ? [{ track: 'keys' as const, steps: [...new Set(keys.map((n) => n.step))] }] : []),
+        ...(lead.length ? [{ track: 'lead' as const, steps: [...new Set(lead.map((n) => n.step))] }] : []),
+      ],
+    };
+  },
+
+  chordTones(p) {
+    if (!p.notes.length) return null;
+    // Melody notes on the beat are the ones the ear hears against the chord.
+    const strong = p.lead.filter((n) => n.step % 4 === 0);
+    if (strong.length < 2) return null;
+    const misses = strong.filter((n) => {
+      const chord = soundingPitchClasses(p.notes, n.step);
+      return chord.size > 0 && !chord.has(n.pitch % 12);
+    });
+    if (misses.length / strong.length <= 0.5) return null;
+    return {
+      id: 'chordTones',
+      severity: 1,
+      title: 'Melody notes on the beat miss the chord',
+      why: 'A melody feels "right" when the notes on the beat belong to the chord underneath. Notes between beats can wander. That contrast is what makes a hook feel both safe and interesting.',
+      fix: 'Move the highlighted notes onto a note of the chord: the faint purple notes behind the melody show which ones.',
+      highlight: [{ track: 'lead', steps: misses.map((n) => n.step) }],
+    };
+  },
+
+  leadBusy(p) {
+    if (p.lead.length < 4) return null;
+    const total = p.harmonyBars * 16;
+    const covered = new Set<number>();
+    for (const n of p.lead) for (let i = n.step; i < Math.min(total, n.step + n.length); i++) covered.add(i);
+    if (covered.size / total <= 0.85) return null;
+    return {
+      id: 'leadBusy',
+      severity: 1,
+      title: 'The melody never takes a breath',
+      why: 'Hooks people remember have space in them: the gaps give the listener time to sing back what they just heard. Constant notes become background.',
+      fix: 'Delete a few notes, especially at the end of each 2-bar phrase, or use shorter note lengths.',
+    };
+  },
+
+  leadRange(p) {
+    if (p.lead.length < 3) return null;
+    const pitches = p.lead.map((n) => n.pitch);
+    const span = Math.max(...pitches) - Math.min(...pitches);
+    if (span <= 19) return null;
+    return {
+      id: 'leadRange',
+      severity: 1,
+      title: `The melody spans ${span} semitones`,
+      why: 'Most memorable hooks stay within about an octave and a half, the range a person can comfortably sing. Wide jumps are harder to remember.',
+      fix: 'Bring the highest and lowest notes closer together, or move some notes by an octave.',
     };
   },
 
@@ -291,7 +346,9 @@ function strengths(p: Project, s: StyleGuide, findings: Finding[]): Strength[] {
     out.push({ id: 'bass', text: 'Bass and kick take turns: clean low end.' });
   if (s.kickBass === 'layer' && active(p, 'bass').some((x) => active(p, 'kick').includes(x)))
     out.push({ id: 'bass', text: 'Bass locks to the kick: one big low hit.' });
-  if (p.notes.length > 0 && !has('outOfKey')) out.push({ id: 'inKey', text: 'Every chord note is in the key.' });
+  if (p.notes.length + p.lead.length > 0 && !has('outOfKey')) out.push({ id: 'inKey', text: 'Every chord and melody note is in the key.' });
+  if (p.notes.length && p.lead.filter((n) => n.step % 4 === 0).length >= 2 && !has('chordTones'))
+    out.push({ id: 'chordTones', text: 'The melody lands on chord notes on the beat.' });
   if (!has('robotic') && active(p, 'closedHat').length + active(p, 'openHat').length >= 4)
     out.push({ id: 'dynamics', text: 'Hat velocities vary, so the groove feels human.' });
   return out;

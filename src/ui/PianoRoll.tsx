@@ -1,14 +1,14 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { chordGroups, diatonicChords, inKey, nameChord, type ChordSize, type DiatonicChord } from '../music/chords';
 import { midiToFrequency, spell } from '../music/keys';
-import { HARMONY_BAR_OPTIONS, STEPS } from '../project/schema';
+import { HARMONY_BAR_OPTIONS, STEPS, type NotePart } from '../project/schema';
 import { useStore } from '../project/store';
 import { getStyle } from '../styles';
-import { triggerKeys } from '../engine/voices';
+import { triggerKeys, triggerLead } from '../engine/voices';
 import { player } from './usePlayer';
 
 const LOW = 48; // C3
-const HIGH = 76; // E5: room for 9th chords on top of an octave-3 root
+const HIGH = 84; // C6: room for 9th chords and for melodies an octave above them
 const PITCHES = Array.from({ length: HIGH - LOW + 1 }, (_, i) => HIGH - i);
 const LENGTHS = [
   { steps: 1, label: '1/16' },
@@ -23,10 +23,10 @@ const SIZES: { size: ChordSize; label: string }[] = [
   { size: 5, label: '9ths' },
 ];
 
-function audition(pitches: number[]) {
+function audition(pitches: number[], part: NotePart = 'keys') {
   if (player.playing) return;
   void player.audition((ctx, out, t) => {
-    for (const p of pitches) triggerKeys(ctx, out, t, midiToFrequency(p), 0.8, 0.6);
+    for (const p of pitches) (part === 'keys' ? triggerKeys : triggerLead)(ctx, out, t, midiToFrequency(p), 0.8, part === 'keys' ? 0.6 : 0.25);
   });
 }
 
@@ -39,13 +39,18 @@ export function PianoRoll({ playStep }: { playStep: number }) {
   const [size, setSize] = useState<ChordSize>(4);
   const [armed, setArmed] = useState<number | null>(0); // palette degree, or null for single notes
   const [length, setLength] = useState(16);
+  const [part, setPart] = useState<NotePart>('keys');
+  const melody = part === 'lead';
+  const editNotes = melody ? project.lead : project.notes;
+  const ghostNotes = melody ? project.notes : project.lead;
   const style = getStyle(project.styleId);
 
   const cols = project.harmonyBars * STEPS;
   const chords = useMemo(() => diatonicChords(project.key, size), [project.key, size]);
   const groups = useMemo(() => chordGroups(project.notes), [project.notes]);
-  const keyHl = new Set(highlight?.filter((h) => h.track === 'keys').flatMap((h) => h.steps) ?? []);
-  const armedChord: DiatonicChord | null = armed === null ? null : chords[armed];
+  const keyHl = new Set(highlight?.filter((h) => h.track === part).flatMap((h) => h.steps) ?? []);
+  // Melodies are written one note at a time, so the chord palette only applies to the Chords part.
+  const armedChord: DiatonicChord | null = melody || armed === null ? null : chords[armed];
 
   const place = (step: number, pitch: number) => {
     const len = Math.min(length, cols - step);
@@ -53,8 +58,8 @@ export function PianoRoll({ playStep }: { playStep: number }) {
       stampChord(step, armedChord.pitches, len);
       audition(armedChord.pitches);
     } else {
-      addNote({ step, pitch, length: len, velocity: 0.8 });
-      audition([pitch]);
+      addNote({ step, pitch, length: len, velocity: melody ? 0.9 : 0.8 }, part);
+      audition([pitch], part);
     }
   };
 
@@ -76,19 +81,33 @@ export function PianoRoll({ playStep }: { playStep: number }) {
         </div>
       )),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cols, project.key, hlKey, armedChord, length],
+    [cols, project.key, hlKey, armedChord, length, part],
   );
 
   const onNote = (e: MouseEvent, step: number, pitch: number) => {
     e.stopPropagation();
     e.preventDefault();
-    removeNote(step, pitch);
+    removeNote(step, pitch, part);
   };
 
   return (
     <section className="panel piano">
       <div className="panel-head">
-        <h2>Keys &amp; chords</h2>
+        <div className="seg part-switch" role="group" aria-label="Part to edit">
+          {(['keys', 'lead'] as const).map((pt) => (
+            <button
+              key={pt}
+              className={part === pt ? 'on' : ''}
+              aria-pressed={part === pt}
+              onClick={() => {
+                setPart(pt);
+                setLength(pt === 'lead' ? 2 : 16);
+              }}
+            >
+              {pt === 'keys' ? 'Chords' : 'Melody'}
+            </button>
+          ))}
+        </div>
         <div className="piano-actions">
           <label className="field inline">
             <span>Loop</span>
@@ -110,15 +129,19 @@ export function PianoRoll({ playStep }: { playStep: number }) {
               ))}
             </select>
           </label>
-          <button className="ghost small" aria-pressed={project.mutes.keys} onClick={() => toggleMute('keys')}>
-            {project.mutes.keys ? 'Unmute keys' : 'Mute keys'}
+          <button className="ghost small" aria-pressed={project.mutes[part]} onClick={() => toggleMute(part)}>
+            {project.mutes[part] ? 'Unmute' : 'Mute'} {melody ? 'melody' : 'chords'}
           </button>
-          <button className="ghost small" onClick={() => project.notes.length && confirm('Remove every chord and note?') && clearNotes()}>
+          <button
+            className="ghost small"
+            onClick={() => editNotes.length && confirm(`Remove every ${melody ? 'melody note' : 'chord'}?`) && clearNotes(part)}
+          >
             Clear
           </button>
         </div>
       </div>
 
+      {!melody && (
       <div className="palette" role="toolbar" aria-label="Chord palette">
         <div className="seg" role="group" aria-label="Chord size">
           {SIZES.map((s) => (
@@ -147,16 +170,22 @@ export function PianoRoll({ playStep }: { playStep: number }) {
           <span>Single notes</span>
         </button>
       </div>
+      )}
       <p className="muted small piano-help">
-        {armedChord ? (
+        {melody ? (
+          <>
+            Click to place melody notes. Chords show faintly behind, so you can aim for their notes. Darker rows are outside the key. Short notes
+            (1/8) with gaps make the catchiest hooks.
+          </>
+        ) : armedChord ? (
           <>
             Click a column to place <b>{armedChord.name}</b>. Every chord on the palette is built from your key, so they all fit together.
           </>
         ) : (
           <>Click a row to place a single note. Darker rows are outside the key.</>
         )}{' '}
-        Click a note to delete it. The sub bass follows the lowest note of each chord.
-        {style.harmony && (
+        Click a note to delete it.{!melody && ' The sub bass follows the lowest note of each chord.'}
+        {!melody && style.harmony && (
           <>
             {' '}
             <b>{style.name} tip:</b> try {style.harmony.progression}.
@@ -185,12 +214,27 @@ export function PianoRoll({ playStep }: { playStep: number }) {
             <div className="roll-grid">
               {grid}
               {playStep >= 0 && <div className="roll-playhead" style={{ left: `${(playStep / cols) * 100}%`, width: `${100 / cols}%` }} />}
-              {project.notes
+              {ghostNotes
+                .filter((n) => n.pitch >= LOW && n.pitch <= HIGH)
+                .map((n) => (
+                  <div
+                    key={`ghost-${n.step}-${n.pitch}`}
+                    className={`roll-note ghost ${melody ? 'keys' : 'lead'}`}
+                    aria-hidden
+                    style={{
+                      left: `${(n.step / cols) * 100}%`,
+                      width: `${(n.length / cols) * 100}%`,
+                      top: `${((HIGH - n.pitch) * 100) / PITCHES.length}%`,
+                      height: `${100 / PITCHES.length}%`,
+                    }}
+                  />
+                ))}
+              {editNotes
                 .filter((n) => n.pitch >= LOW && n.pitch <= HIGH)
                 .map((n) => (
                   <button
                     key={`${n.step}-${n.pitch}`}
-                    className={`roll-note${inKey(n.pitch, project.key) ? '' : ' out'}${project.mutes.keys ? ' muted' : ''}`}
+                    className={`roll-note ${part}${inKey(n.pitch, project.key) ? '' : ' out'}${project.mutes[part] ? ' muted' : ''}`}
                     style={{
                       left: `${(n.step / cols) * 100}%`,
                       width: `${(n.length / cols) * 100}%`,

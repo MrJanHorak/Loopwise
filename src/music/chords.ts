@@ -117,6 +117,11 @@ export function lowestSoundingPitch(notes: Note[], step: number): number | null 
   return low;
 }
 
+/** Pitch classes of every keys note sounding at a step (the current chord). */
+export function soundingPitchClasses(notes: Note[], step: number): Set<number> {
+  return new Set(notes.filter((n) => step >= n.step && step < n.step + n.length).map((n) => n.pitch % 12));
+}
+
 /** Human-readable name of the chord starting at a step, e.g. "Fm7". */
 export function nameChord(pitches: number[], key?: MusicalKey): string {
   if (pitches.length === 0) return '';

@@ -4,7 +4,8 @@ import { useStore } from '../project/store';
 import { cuePoints, DJ_TOOL, formatTime, totalBars } from '../engine/arrangement';
 import { barDuration } from '../engine/timing';
 import { renderArrangement, renderLoop } from '../engine/render';
-import { encodeExport, exportedLoudness, exportFileName, type ExportKind } from '../export/djExport';
+import { encodeExport, exportFileName, finishAudio, type ExportKind } from '../export/djExport';
+import { MASTER_PRESETS } from '../export/master';
 import { describeLoudness } from '../coach/loudness';
 import { encodeMidi, midiFileName } from '../export/midi';
 import { player } from './usePlayer';
@@ -35,6 +36,8 @@ export function ExportPanel() {
   const [done, setDone] = useState<string | null>(null);
   const [pct, setPct] = useState(0);
   const [lufs, setLufs] = useState<number | null>(null);
+  const [reduction, setReduction] = useState(0);
+  const setMasterTarget = useStore((s) => s.setMasterTarget);
   const [measuring, setMeasuring] = useState(false);
   const bars = totalBars(DJ_TOOL);
   const cues = cuePoints(DJ_TOOL, project.bpm);
@@ -46,9 +49,11 @@ export function ExportPanel() {
     try {
       const buffer = kind === 'djTool' ? await renderArrangement(project, DJ_TOOL, (f) => setPct(Math.round(f * 100))) : await renderLoop(project, 4);
       const name = exportFileName(project, kind);
-      download(encodeExport(buffer, project, kind), name);
+      const audio = finishAudio(buffer, project);
+      download(encodeExport(audio, project, kind), name);
       setDone(name);
-      setLufs(exportedLoudness(buffer));
+      setLufs(audio.lufs);
+      setReduction(audio.maxReductionDb);
     } catch (e) {
       alert(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
@@ -60,7 +65,9 @@ export function ExportPanel() {
     setMeasuring(true);
     try {
       // 8 bars of the full Main section is enough for a stable integrated reading.
-      setLufs(exportedLoudness(await renderArrangement(project, [{ ...DJ_TOOL[2], bars: 8 }])));
+      const audio = finishAudio(await renderArrangement(project, [{ ...DJ_TOOL[2], bars: 8 }]), project);
+      setLufs(audio.lufs);
+      setReduction(audio.maxReductionDb);
     } finally {
       setMeasuring(false);
     }
@@ -103,6 +110,23 @@ export function ExportPanel() {
           <b>Format</b> WAV 24-bit / 44.1 kHz, peak −1 dBFS
         </li>
       </ul>
+      <label className="field master-field">
+        <span>Mastering (applies to exports)</span>
+        <select
+          value={project.masterTarget === null ? 'off' : String(project.masterTarget)}
+          onChange={(e) => {
+            setMasterTarget(e.target.value === 'off' ? null : Number(e.target.value));
+            setLufs(null);
+          }}
+        >
+          {MASTER_PRESETS.map((m) => (
+            <option key={m.label} value={m.target === null ? 'off' : String(m.target)}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+        <em className="muted">{MASTER_PRESETS.find((m) => m.target === project.masterTarget)?.hint ?? ''}</em>
+      </label>
       <div className="export-actions">
         <button className="primary" disabled={!!busy} onClick={() => run('djTool')}>
           {busy === 'djTool' ? `Rendering… ${pct}%` : 'Export DJ tool (WAV)'}
@@ -140,6 +164,14 @@ export function ExportPanel() {
               : 'Nothing to measure yet. Add some hits first.'}{' '}
             LUFS measures how loud a track <em>feels</em>, not just its peaks. It is how streaming services and DJs compare tracks.
           </p>
+          {project.masterTarget !== null && loud && (
+            <p className={`small ${reduction > 6 ? 'warn-text' : 'muted'}`}>
+              The limiter turned the loudest moments down by up to {reduction.toFixed(1)} dB.{' '}
+              {reduction > 6
+                ? 'That is a lot: the kick may lose punch. Try a lower target, or make the loudest parts quieter in the mix.'
+                : 'That is gentle, so your drums keep their punch.'}
+            </p>
+          )}
         </div>
       )}
       {done && (

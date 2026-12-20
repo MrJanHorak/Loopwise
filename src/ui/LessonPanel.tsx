@@ -40,9 +40,9 @@ export function LessonPanel() {
           </div>
         ))}
         <div className="lesson-card locked">
-          <div className="lesson-meta">Level 4 · Melody &amp; hooks</div>
-          <h3>Write a hook people remember</h3>
-          <p>Motifs, call and response, and melodies that fit your chords. Coming soon.</p>
+          <div className="lesson-meta">Level 5 · Arrangement</div>
+          <h3>Turn a loop into a 3-minute DJ tool</h3>
+          <p>Build-ups, breakdowns and drops, arranged in 8-bar phrases. Coming soon.</p>
         </div>
       </section>
     );

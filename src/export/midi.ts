@@ -5,7 +5,7 @@ import { camelot, shortKeyName, type MusicalKey } from '../music/keys';
 
 /**
  * Standard MIDI File (format 1) export: tempo/key track, drums on channel 10 (General MIDI
- * drum map, so any DAW drum kit plays the right sounds), bass and keys on their own tracks.
+ * drum map, so any DAW drum kit plays the right sounds), bass, keys and lead on their own tracks.
  * This is how a learner takes a Loopwise idea into FL Studio, Ableton, Logic or Reaper.
  */
 
@@ -80,6 +80,7 @@ export function encodeMidi(p: Project, bars = 4): Uint8Array {
   const drums: MidiEvent[] = [];
   const bass: MidiEvent[] = [];
   const keys: MidiEvent[] = [];
+  const lead: MidiEvent[] = [];
   for (let g = 0; g < bars * STEPS; g++) {
     const step = g % STEPS;
     const t = g * TICKS_PER_STEP + swingTicks(step);
@@ -90,25 +91,30 @@ export function encodeMidi(p: Project, bars = 4): Uint8Array {
     const bv = p.pattern.bass[step];
     if (bv > 0 && !p.mutes.bass) note(bass, 0, bassMidiAt(p, g), bv, t, bassSteps(p.pattern.bass, step, maxBass) * TICKS_PER_STEP - 2);
   }
-  if (!p.mutes.keys) {
-    const ls = loopSteps(p);
+  const ls = loopSteps(p);
+  for (const [part, events, channel] of [
+    ['keys', keys, 1],
+    ['lead', lead, 2],
+  ] as const) {
+    if (p.mutes[part]) continue;
     for (let start = 0; start < bars * STEPS; start += ls) {
-      for (const n of p.notes) {
+      for (const n of part === 'keys' ? p.notes : p.lead) {
         const g = start + n.step;
         if (g >= bars * STEPS) continue;
         const len = Math.min(n.length, bars * STEPS - g) * TICKS_PER_STEP - 1;
-        note(keys, 1, n.pitch, n.velocity, g * TICKS_PER_STEP + swingTicks(n.step % STEPS), len);
+        note(events, channel, n.pitch, n.velocity, g * TICKS_PER_STEP + swingTicks(n.step % STEPS), len);
       }
     }
   }
 
-  const header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, 4, (PPQ >> 8) & 0xff, PPQ & 0xff];
+  const header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, 5, (PPQ >> 8) & 0xff, PPQ & 0xff];
   return Uint8Array.from([
     ...header,
     ...trackChunk('Tempo', tempo, endTick),
     ...trackChunk('Drums', drums, endTick),
     ...trackChunk('Bass', bass, endTick),
     ...trackChunk('Keys', keys, endTick),
+    ...trackChunk('Lead', lead, endTick),
   ]);
 }
 

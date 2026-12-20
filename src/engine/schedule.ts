@@ -1,7 +1,7 @@
 import { DRUM_IDS, STEPS, type PartId, type Project } from '../project/schema';
 import { midiNote, midiToFrequency, type MusicalKey } from '../music/keys';
 import { lowestSoundingPitch } from '../music/chords';
-import { triggerBass, triggerDrum, triggerKeys } from './voices';
+import { triggerBass, triggerDrum, triggerKeys, triggerLead } from './voices';
 import { stepDuration, swingOffset } from './timing';
 import { getStyle } from '../styles';
 
@@ -78,11 +78,16 @@ export function scheduleStep(
     const len = bassLength(project.pattern.bass, step, project.bpm, getStyle(project.styleId).bassMaxSteps);
     triggerBass(ctx, out, t, bv, bassFrequencyAt(project, globalStep), len);
   }
-  if (on('keys') && project.notes.length) {
-    const ls = globalStep % loopSteps(project);
-    const sd = stepDuration(project.bpm);
+  const ls = globalStep % loopSteps(project);
+  const sd = stepDuration(project.bpm);
+  if (on('keys')) {
     for (const n of project.notes) {
       if (n.step === ls) triggerKeys(ctx, out, t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.98);
+    }
+  }
+  if (on('lead')) {
+    for (const n of project.lead) {
+      if (n.step === ls) triggerLead(ctx, out, t, midiToFrequency(n.pitch), n.velocity, n.length * sd * 0.9);
     }
   }
 }

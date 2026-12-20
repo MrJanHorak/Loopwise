@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { camelot, compatibleCamelot, shortKeyName } from '../music/keys';
 import { useStore } from '../project/store';
-import { cuePoints, DJ_TOOL, formatTime, totalBars } from '../engine/arrangement';
+import { formatTime, totalBars, type Section } from '../engine/arrangement';
+import { ArrangementEditor } from './ArrangementEditor';
 import { barDuration } from '../engine/timing';
 import { renderArrangement, renderLoop } from '../engine/render';
 import { encodeExport, exportFileName, finishAudio, type ExportKind } from '../export/djExport';
 import { MASTER_PRESETS } from '../export/master';
 import { describeLoudness } from '../coach/loudness';
 import { encodeMidi, midiFileName } from '../export/midi';
-import { player } from './usePlayer';
 
 function download(bytes: Uint8Array, name: string, type = 'audio/wav') {
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
@@ -21,14 +21,11 @@ function download(bytes: Uint8Array, name: string, type = 'audio/wav') {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-const COLORS: Record<string, string> = {
-  Intro: 'var(--drums)',
-  Groove: 'var(--drums2)',
-  Main: 'var(--full)',
-  Break: 'var(--break)',
-  'Main 2': 'var(--full)',
-  Outro: 'var(--drums)',
-};
+/** 8 bars of the busiest non-build section: enough for a stable integrated loudness reading. */
+function loudestSection(arr: Section[]): Section {
+  const pick = [...arr].filter((s) => !s.build).sort((a, b) => b.tracks.length - a.tracks.length)[0] ?? arr[0];
+  return { ...pick, bars: 8, build: false };
+}
 
 export function ExportPanel() {
   const project = useStore((s) => s.project);
@@ -39,15 +36,14 @@ export function ExportPanel() {
   const [reduction, setReduction] = useState(0);
   const setMasterTarget = useStore((s) => s.setMasterTarget);
   const [measuring, setMeasuring] = useState(false);
-  const bars = totalBars(DJ_TOOL);
-  const cues = cuePoints(DJ_TOOL, project.bpm);
+  const bars = totalBars(project.arrangement);
 
   const run = async (kind: ExportKind) => {
     setBusy(kind);
     setDone(null);
     setPct(0);
     try {
-      const buffer = kind === 'djTool' ? await renderArrangement(project, DJ_TOOL, (f) => setPct(Math.round(f * 100))) : await renderLoop(project, 4);
+      const buffer = kind === 'djTool' ? await renderArrangement(project, project.arrangement, (f) => setPct(Math.round(f * 100))) : await renderLoop(project, 4);
       const name = exportFileName(project, kind);
       const audio = finishAudio(buffer, project);
       download(encodeExport(audio, project, kind), name);
@@ -64,8 +60,7 @@ export function ExportPanel() {
   const measure = async () => {
     setMeasuring(true);
     try {
-      // 8 bars of the full Main section is enough for a stable integrated reading.
-      const audio = finishAudio(await renderArrangement(project, [{ ...DJ_TOOL[2], bars: 8 }]), project);
+      const audio = finishAudio(await renderArrangement(project, [loudestSection(project.arrangement)]), project);
       setLufs(audio.lufs);
       setReduction(audio.maxReductionDb);
     } finally {
@@ -78,24 +73,10 @@ export function ExportPanel() {
     <section className="panel export">
       <h2>Make it DJ-ready</h2>
       <p className="muted">
-        Your one-bar loop becomes a {bars}-bar DJ tool ({formatTime(bars * barDuration(project.bpm))}). Every section is a clean phrase of 8, 16 or 32
-        bars. Intro and outro are drums only, so a DJ can blend it with any track.
+        Your loop becomes a {bars}-bar DJ tool ({formatTime(bars * barDuration(project.bpm))}). Each section switches parts on or off. Keep sections
+        to 8, 16 or 32 bars and the intro and outro drums-only, so a DJ can blend it with any track.
       </p>
-      <div className="arrangement" aria-label="Arrangement">
-        {DJ_TOOL.map((s, i) => (
-          <div
-            key={s.name}
-            className="section"
-            style={{ flexGrow: s.bars, background: COLORS[s.name] }}
-            title={`${s.name}: ${s.bars} bars. ${s.purpose}`}
-          >
-            <span className="sec-name">{s.name}</span>
-            <span className="sec-meta">
-              {s.bars} bars · {formatTime(cues[i].seconds)}
-            </span>
-          </div>
-        ))}
-      </div>
+      <ArrangementEditor />
       <ul className="tags">
         <li>
           <b>BPM</b> {project.bpm}
@@ -148,9 +129,6 @@ export function ExportPanel() {
         <button className="ghost" disabled={!!busy || measuring} onClick={() => void measure()}>
           {measuring ? 'Measuring…' : 'Check loudness'}
         </button>
-        <button className="ghost" disabled={!!busy || player.playing} onClick={() => void previewBreak()}>
-          Hear the break → drop
-        </button>
       </div>
       {lufs !== null && (
         <div className="loudness">
@@ -185,19 +163,4 @@ export function ExportPanel() {
     </section>
   );
 
-  async function previewBreak() {
-    // Render just the end of the Break into Main 2 so learners hear why the kick dropping out matters.
-    const sections = [
-      { ...DJ_TOOL[3], bars: 4 },
-      { ...DJ_TOOL[4], bars: 4 },
-    ];
-    const buffer = await renderArrangement(project, sections);
-    await player.audition((ctx, _out, t) => {
-      const src = ctx.createBufferSource();
-      src.buffer = buffer;
-      // Already mastered in the render, so skip the live master chain.
-      src.connect(ctx.destination);
-      src.start(t);
-    });
-  }
 }

@@ -7,6 +7,7 @@ const SEVERITY = { 3: 'Fix first', 2: 'Important', 1: 'Polish' } as const;
 
 function Tip({ f }: { f: Finding }) {
   const setHighlight = useStore((s) => s.setHighlight);
+  const setSectionHighlight = useStore((s) => s.setSectionHighlight);
   return (
     <li className={`tip sev-${f.severity}`}>
       <div className="tip-head">
@@ -21,8 +22,15 @@ function Tip({ f }: { f: Finding }) {
         <b>Try: </b>
         {f.fix}
       </p>
-      {f.highlight && (
-        <button className="ghost small" onClick={() => setHighlight(f.highlight!)}>
+      {(f.highlight || f.sections) && (
+        <button
+          className="ghost small"
+          onClick={() => {
+            setHighlight(f.highlight ?? null);
+            setSectionHighlight(f.sections ?? null);
+            if (f.sections) document.querySelector('.arr-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }}
+        >
           Show me
         </button>
       )}

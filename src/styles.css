@@ -18,6 +18,7 @@
   --drums2: #5b4a3e;
   --full: #a8552f;
   --break: #2f4f73;
+  --build: #7c3aed;
   color-scheme: dark;
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
@@ -161,7 +162,7 @@ details summary { cursor: pointer; color: var(--accent2); }
 
 /* Export */
 .arrangement { display: flex; gap: 3px; margin: 0.75rem 0; height: 58px; }
-.section { border-radius: 6px; padding: 0.35rem 0.45rem; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; overflow: hidden; }
+.section { border-radius: 6px; padding: 0.35rem 0.45rem; border: 2px solid transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; overflow: hidden; }
 .sec-name { font-weight: 600; font-size: 0.82rem; white-space: nowrap; }
 .sec-meta { font-size: 0.7rem; color: #d7dbe4; white-space: nowrap; }
 .tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.85rem; color: var(--muted); }
@@ -216,3 +217,22 @@ details summary { cursor: pointer; color: var(--accent2); }
 .master-field select { max-width: 240px; }
 .master-field em { font-style: normal; font-size: 0.8rem; }
 .warn-text { color: var(--warn); }
+
+/* Arrangement editor */
+.section.kind-drums { background: var(--drums); }
+.section.kind-groove { background: var(--drums2); }
+.section.kind-full { background: var(--full); }
+.section.kind-break { background: var(--break); }
+.section.kind-build { background: linear-gradient(90deg, var(--break), var(--build)); }
+.section.selected { border-color: var(--accent2); }
+.section.hl { box-shadow: 0 0 0 3px var(--bad); }
+.sec-edit { background: var(--panel2); border-radius: 10px; padding: 0.6rem 0.75rem; margin: 0.4rem 0 0.8rem; }
+.sec-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+.sec-row input { width: 10rem; }
+.sec-row .check { display: flex; flex-direction: row; align-items: center; gap: 0.35rem; font-size: 0.85rem; white-space: nowrap; flex: none; width: auto; padding-bottom: 0.45rem; }
+.sec-row .check input { width: auto; margin: 0; }
+.part-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0 0.4rem; }
+.chip { padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 0.8rem; cursor: pointer; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 600; }
+.sec-purpose { font-size: 0.85rem; color: var(--muted); margin: 0.3rem 0; }
+.sec-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }

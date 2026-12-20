@@ -2,6 +2,7 @@ import { DRUM_IDS, hitSteps, TRACKS, type PartId, type Project, type TrackId } f
 import { chordGroups, inKey, nameChord, soundingPitchClasses } from '../music/chords';
 import { spell } from '../music/keys';
 import type { StyleGuide } from '../styles';
+import { hasKick, isDrop, isDrumsOnly, totalBars } from '../engine/arrangement';
 
 /**
  * The coach reads the project itself (not just audio), so it can point at exact steps.
@@ -20,6 +21,8 @@ export interface Finding {
   fix: string;
   /** Cells to highlight when the learner presses "Show me". */
   highlight?: { track: PartId; steps: number[] }[];
+  /** Arrangement sections (by index) to highlight when the learner presses "Show me". */
+  sections?: number[];
 }
 
 export interface Strength {
@@ -40,7 +43,75 @@ const stepList = (steps: number[]) => steps.map((s) => s + 1).join(', ');
 const label = (id: TrackId) => TRACKS.find((t) => t.id === id)?.label ?? id;
 const active = (p: Project, id: TrackId) => (p.mutes[id] ? [] : hitSteps(p.pattern[id]));
 
+const ARR_FIX = 'Edit it in "Make it DJ-ready" below: click the section, then switch parts on or off or change its length.';
+
 export const RULES: Record<string, Rule> = {
+  arrPhrase(p) {
+    const off = p.arrangement.flatMap((s, i) => (s.bars % 8 === 0 ? [] : [i]));
+    if (off.length === 0) return null;
+    return {
+      id: 'arrPhrase',
+      severity: 2,
+      title: `${off.length === 1 ? 'A section is' : `${off.length} sections are`} not a multiple of 8 bars`,
+      why: 'DJs count music in 8-bar phrases and start the next track on a phrase. A section that ends halfway through a phrase throws their count off.',
+      fix: 'Make the highlighted sections 8, 16 or 32 bars long. Two 4-bar sections in a row together make a phrase too.',
+      sections: off,
+    };
+  },
+
+  arrIntro(p) {
+    const first = p.arrangement[0];
+    if (isDrumsOnly(first) && first.bars >= 16 && hasKick(first)) return null;
+    return {
+      id: 'arrIntro',
+      severity: 2,
+      title: 'The intro is not DJ-friendly',
+      why: 'DJs mix a new track in over the end of the last one. If bass, chords or melody play from bar 1, they clash with the other track. If there is no kick, there is nothing to beatmatch to.',
+      fix: 'Make the first section at least 16 bars with only drums (kick and hats are enough). ' + ARR_FIX,
+      sections: [0],
+    };
+  },
+
+  arrOutro(p) {
+    const i = p.arrangement.length - 1;
+    const last = p.arrangement[i];
+    if (i === 0 || (isDrumsOnly(last) && last.bars >= 16 && hasKick(last))) return null;
+    return {
+      id: 'arrOutro',
+      severity: 2,
+      title: 'The outro is not DJ-friendly',
+      why: 'The DJ brings the next track in during your outro. Drums only, for 16 bars or more, gives them room without two basslines fighting.',
+      fix: 'Make the last section at least 16 bars of drums only. ' + ARR_FIX,
+      sections: [i],
+    };
+  },
+
+  arrNoBreak(p) {
+    const arr = p.arrangement;
+    if (totalBars(arr) < 64 || arr.slice(1, -1).some((s) => !hasKick(s))) return null;
+    return {
+      id: 'arrNoBreak',
+      severity: 1,
+      title: 'The kick never takes a break',
+      why: 'A long track with the kick going all the way through feels flat. Dropping the kick for a few bars builds tension, and its return is the moment the crowd waits for.',
+      fix: 'Add a section in the middle without the kick (a "break"), 8 or 16 bars long, followed by the full groove.',
+    };
+  },
+
+  arrBuild(p) {
+    const arr = p.arrangement;
+    const bad = arr.flatMap((s, i) => (s.build && !isDrop(arr[i + 1]) ? [i] : []));
+    if (bad.length === 0) return null;
+    return {
+      id: 'arrBuild',
+      severity: 1,
+      title: 'A build-up leads nowhere',
+      why: 'A build-up promises a drop. If the kick and bass do not come back right after it, the tension just fizzles out.',
+      fix: 'Put a section with the kick and bass (or chords) straight after each build-up, or untick Build-up.',
+      sections: bad,
+    };
+  },
+
   empty(p) {
     const any = [...DRUM_IDS, 'bass' as const].some((id) => active(p, id).length > 0);
     if (any) return null;
@@ -346,6 +417,8 @@ function strengths(p: Project, s: StyleGuide, findings: Finding[]): Strength[] {
     out.push({ id: 'bass', text: 'Bass and kick take turns: clean low end.' });
   if (s.kickBass === 'layer' && active(p, 'bass').some((x) => active(p, 'kick').includes(x)))
     out.push({ id: 'bass', text: 'Bass locks to the kick: one big low hit.' });
+  if (!has('arrPhrase') && !has('arrIntro') && !has('arrOutro') && p.arrangement.length > 2)
+    out.push({ id: 'arrDj', text: 'The arrangement is DJ-friendly: 8-bar phrases with drums-only ends.' });
   if (p.notes.length + p.lead.length > 0 && !has('outOfKey')) out.push({ id: 'inKey', text: 'Every chord and melody note is in the key.' });
   if (p.notes.length && p.lead.filter((n) => n.step % 4 === 0).length >= 2 && !has('chordTones'))
     out.push({ id: 'chordTones', text: 'The melody lands on chord notes on the beat.' });

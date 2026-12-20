@@ -3,8 +3,10 @@ import { persist } from 'zustand/middleware';
 import type { MusicalKey } from '../music/keys';
 import { getStyle } from '../styles';
 import { LESSONS } from '../lessons';
+import { cloneArrangement, DJ_TOOL, MAX_BARS, MAX_SECTIONS, totalBars, type Section } from '../engine/arrangement';
 import {
   clampBpm,
+  PART_IDS,
   emptyPattern,
   newProject,
   normalizeProject,
@@ -60,6 +62,18 @@ interface State {
   startLesson: (id: string) => void;
   exitLesson: () => void;
   setHighlight: (h: Highlight) => void;
+  /** Sections the coach points at ("Show me" on an arrangement tip). */
+  sectionHighlight: number[] | null;
+  setSectionHighlight: (sections: number[] | null) => void;
+  /** Change one section. Returns false if it would make the track longer than MAX_BARS. */
+  updateSection: (index: number, patch: Partial<Section>) => boolean;
+  /** Switch one part on or off in a section. */
+  toggleSectionPart: (index: number, part: PartId) => void;
+  /** Insert a copy of a section right after it. */
+  duplicateSection: (index: number) => boolean;
+  removeSection: (index: number) => void;
+  moveSection: (index: number, delta: -1 | 1) => void;
+  resetArrangement: () => void;
 }
 
 const update = (s: State, patch: Partial<Project>): Partial<State> => ({ project: { ...s.project, ...patch } });
@@ -70,6 +84,7 @@ export const useStore = create<State>()(
       project: newProject(),
       lessonId: null,
       highlight: null,
+      sectionHighlight: null,
 
       setCell: (track, step, value) =>
         set((s) => {
@@ -153,11 +168,53 @@ export const useStore = create<State>()(
       startLesson: (id) => {
         const lesson = LESSONS.find((l) => l.id === id);
         if (!lesson) return;
-        set({ project: lesson.start(), lessonId: id, highlight: null });
+        set({ project: lesson.start(), lessonId: id, highlight: null, sectionHighlight: null });
       },
 
-      exitLesson: () => set({ lessonId: null, highlight: null }),
+      exitLesson: () => set({ lessonId: null, highlight: null, sectionHighlight: null }),
       setHighlight: (highlight) => set({ highlight }),
+      setSectionHighlight: (sectionHighlight) => set({ sectionHighlight }),
+
+      updateSection: (index, patch) => {
+        const arr = get().project.arrangement;
+        if (!arr[index]) return false;
+        const next = { ...arr[index], ...patch };
+        // A template's purpose no longer fits once the parts change; the editor then describes it automatically.
+        if (patch.tracks || patch.build !== undefined) delete next.purpose;
+        if (!next.build) delete next.build;
+        const arrangement = arr.map((s, i) => (i === index ? next : s));
+        if (totalBars(arrangement) > MAX_BARS) return false;
+        set((s) => ({ ...update(s, { arrangement }), sectionHighlight: null }));
+        return true;
+      },
+      toggleSectionPart: (index, part) => {
+        const s = get().project.arrangement[index];
+        if (!s) return;
+        const on = s.tracks.includes(part);
+        get().updateSection(index, { tracks: PART_IDS.filter((t) => (t === part ? !on : s.tracks.includes(t))) });
+      },
+      duplicateSection: (index) => {
+        const arr = get().project.arrangement;
+        if (!arr[index] || arr.length >= MAX_SECTIONS || totalBars(arr) + arr[index].bars > MAX_BARS) return false;
+        const copy = { ...arr[index], tracks: [...arr[index].tracks] };
+        set((s) => ({ ...update(s, { arrangement: [...arr.slice(0, index + 1), copy, ...arr.slice(index + 1)] }), sectionHighlight: null }));
+        return true;
+      },
+      removeSection: (index) =>
+        set((s) =>
+          s.project.arrangement.length <= 1
+            ? {}
+            : { ...update(s, { arrangement: s.project.arrangement.filter((_, i) => i !== index) }), sectionHighlight: null },
+        ),
+      moveSection: (index, delta) =>
+        set((s) => {
+          const arr = [...s.project.arrangement];
+          const j = index + delta;
+          if (!arr[index] || !arr[j]) return {};
+          [arr[index], arr[j]] = [arr[j], arr[index]];
+          return { ...update(s, { arrangement: arr }), sectionHighlight: null };
+        }),
+      resetArrangement: () => set((s) => ({ ...update(s, { arrangement: cloneArrangement(DJ_TOOL) }), sectionHighlight: null })),
     }),
     {
       name: 'loopwise-project',

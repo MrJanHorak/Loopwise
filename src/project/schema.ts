@@ -1,5 +1,6 @@
 import type { MusicalKey } from '../music/keys';
 import type { Note } from '../music/chords';
+import { cloneArrangement, DJ_TOOL, normalizeArrangement, type Section } from '../engine/arrangement';
 
 export type { Note } from '../music/chords';
 
@@ -53,6 +54,8 @@ export interface Project {
   mutes: Record<PartId, boolean>;
   /** Loudness the mastering limiter aims for on export (LUFS), or null for no limiter. */
   masterTarget: number | null;
+  /** Sections of the exported DJ tool, in order. */
+  arrangement: Section[];
 }
 
 export const VELOCITY_LEVELS = [1, 0.7, 0.45] as const;
@@ -84,6 +87,7 @@ export function newProject(partial: Partial<Project> = {}): Project {
     harmonyBars: 4,
     mutes: noMutes(),
     masterTarget: -11,
+    arrangement: cloneArrangement(DJ_TOOL),
     ...partial,
   };
 }
@@ -161,6 +165,7 @@ export function normalizeProject(raw: unknown): Project {
     mutes,
     masterTarget:
       r.masterTarget === null ? null : Number.isFinite(Number(r.masterTarget)) && r.masterTarget !== undefined ? Math.min(-6, Math.max(-20, Number(r.masterTarget))) : base.masterTarget,
+    arrangement: normalizeArrangement(r.arrangement),
   };
 }
 

@@ -4,16 +4,17 @@
 
 Loopwise is a browser studio for people learning to make tracks that DJs can mix: house, hip-hop, R&B, techno, garage, drum & bass, amapiano and Afrobeats. It teaches each style hands-on, coaches you on *your* project (down to the exact step), and exports files that drop straight into Rekordbox, Serato, Traktor or Mixxx with BPM and key already tagged.
 
-## What works today (v0.15)
+## What works today (v0.16)
 
-- **One stage at a time.** The studio is split into the stages of making a track: Beat, Chords & melody, Sound, Arrange, Mix, and Finish & export. Pick one from the list on the left. Play, tempo, swing, key and the coach score stay at the top. The current lesson step and the coach stay on the right while you work. Starting a lesson, pressing **Go to…** on a lesson step, or pressing **Show me** on a coach tip opens the right stage. Each stage shows how many coach tips point at it.
+- **One stage at a time.** The studio is split into the stages of making a track: Beat, Chords & melody, Sound, Arrange, Mix, and Finish & export. Pick one from the list on the left. Play, tempo, swing, key and the coach score stay at the top. The current lesson step and the coach stay on the right while you work. Starting a lesson, pressing **Go to…** on a lesson step, or pressing **Show me** on a coach tip opens the right stage. Each stage shows how many coach tips point at it. Click the coach score to hide the guide and give the studio the full width.
 
 - **Nine Style Guides:** House, Techno, UK garage, Drum & bass, Amapiano, Afrobeats, Boom bap, Trap and R&B. Each covers tempo, drums, swing, bass and chords with the *why* behind every choice, plus an example loop and listening homework; some bring a signature sound (a punchy techno kick, a log-drum bass). The coach judges your beat against the current style, including its signature groove: off-beat hats in techno, the 2-step kick in garage, kick and snare taking turns in drum & bass, a syncopated log drum in amapiano, the 3-3-2 bounce in Afrobeats. [More about the styles](docs/styles.md).
-- **Fifteen lessons, Levels 1 to 8,** at least one for every style. Each step says what to do and why, highlights the cells to click, and ticks off by itself as you work. [All lessons, step by step](docs/lessons.md).
+- **Sixteen lessons, Levels 1 to 9,** at least one for every style. Each step says what to do and why, highlights the cells to click, and ticks off by itself as you work. Lessons are optional: the whole studio is open from the start. A first visit asks whether you're new or already make music, and **I know this** skips any lesson. Finished and skipped lessons are saved, and the Lessons page suggests what's next. [All lessons, step by step](docs/lessons.md).
   - **Beat and groove (Levels 1–2):** house, trap, techno, boom bap, UK garage, drum & bass, amapiano and Afrobeats.
   - **Harmony and melody (Levels 3–4):** R&B chords with 7ths and 9ths, then a hook people remember.
   - **Arrangement and sound (Levels 5–6):** turn a loop into a 3-minute DJ tool, then shape your own sounds.
   - **Mixing and finishing (Levels 7–8):** fix a muddy mix, carve space with EQ, then master to club loudness and match a reference.
+  - **Pro (Level 9):** export a reference bounce, stems and MIDI, and set up a DAW session to finish the track with your own sounds.
 - **Ear training.** Short A/B listening quizzes that train the hearing behind every lesson:
   - Which is louder?
   - Which one has sidechain?
@@ -41,7 +42,7 @@ Loopwise is a browser studio for people learning to make tracks that DJs can mix
   - **DJ tool:** your loop becomes an arrangement you edit. The template is 112 bars (Intro 16 · Groove 16 · Main 32 · Break 8 · Build 8 · Main 2 16 · Outro 16): every section a clean phrase, the intro and outro drums only.
   - **Seamless 4-bar loop.**
   - **Format:** WAV 24-bit / 44.1 kHz, true peak at most −1 dBTP.
-  - **Tags:** ID3 (BPM, key, Camelot code, and section times in the comment) and RIFF INFO.
+  - **Tags:** ID3 (title, artist, BPM, key, Camelot code, and section times in the comment) and RIFF INFO. Set the artist name in Export.
   - **File names** carry the BPM and key, e.g. `My_Groove_124bpm_Am_8A_DJ-Tool.wav`.
   - **Chords in the arrangement:** they arrive in the Main section and carry the Break; the intro and outro stay drums-only for clean DJ mixing.
 - **MIDI export (4 bars).** Drums on channel 10 with the General MIDI drum map, plus separate bass, keys and lead tracks, with tempo, key signature and swing. Drag it into FL Studio, Ableton, Logic or Reaper to keep going.

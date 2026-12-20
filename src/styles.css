@@ -62,7 +62,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .topbar .transport { flex: 1; margin: 0; align-items: center; gap: 0.5rem 0.9rem; }
 .topbar .play { width: 42px; height: 42px; font-size: 1rem; }
 .topbar .title-field input { width: 11rem; }
-.score-chip { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-weight: 700; text-decoration: none; border: 2px solid currentColor; }
+.score-chip { padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-weight: 700; text-decoration: none; border: 2px solid currentColor; }
 .score-chip.great { color: var(--good); }
 .score-chip.good { color: var(--accent2); }
 .score-chip.work { color: var(--bad); }
@@ -79,6 +79,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .stages, .rail { position: sticky; top: var(--stick); max-height: calc(100vh - var(--stick) - 1rem); overflow-y: auto; }
 .rail { display: flex; flex-direction: column; gap: 1rem; overscroll-behavior: contain; }
 .workspace { min-width: 0; }
+.shell.guide-closed { grid-template-columns: 190px minmax(0, 1fr); }
+.rail[hidden] { display: none; }
+.rail-hide { align-self: flex-end; margin-bottom: -0.5rem; }
+.score-chip.closed { border-style: dashed; }
 .view { display: flex; flex-direction: column; gap: 1rem; }
 .view[hidden] { display: none; }
 
@@ -99,11 +103,36 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .lesson-grid .lesson-card { margin: 0; display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; }
 .lesson-grid .lesson-card p { flex: 1; }
 .lesson-card.active { border-color: var(--accent); }
+.lesson-card.marked { opacity: 0.8; }
+.lesson-card h4 { margin: 0.1rem 0 0; font-size: 1rem; }
+.lesson-card .lesson-meta { display: flex; align-items: center; gap: 0.4rem; width: 100%; }
+.badge { margin-left: auto; font-size: 0.68rem; padding: 0.05rem 0.45rem; border-radius: 999px; text-transform: none; letter-spacing: 0; }
+.badge.ok { background: rgba(74, 222, 128, 0.15); color: var(--good); }
+.badge.now { background: rgba(255, 122, 69, 0.18); color: var(--accent); }
+.card-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+button.link { background: none; border: none; padding: 0.15rem 0; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+button.link:hover:not(:disabled) { color: var(--text); }
+.level { margin-top: 1.25rem; }
+.level-head { margin: 0 0 0.5rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.level .lesson-grid { margin-top: 0; }
+.welcome, .next-up, .all-done { margin-top: 1rem; padding: 1rem; border-radius: 12px; background: var(--panel2); border: 1px solid var(--accent); }
+.welcome h3, .all-done h3, .next-up h3 { margin: 0 0 0.35rem; }
+.welcome p, .all-done p, .next-up p { margin: 0 0 0.75rem; }
+.welcome-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 0.6rem; }
+.welcome-choices button { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 0.8rem 1rem; text-align: left; }
+.welcome-choices button span { font-size: 0.85rem; font-weight: 400; opacity: 0.85; }
+.next-up { display: flex; align-items: center; gap: 1rem; justify-content: space-between; }
+.next-up p { margin: 0; }
+.all-done { border-color: #2f5a3a; background: #1d2a20; }
+.catalog-foot { margin: 1rem 0 0; text-align: right; }
+.artist-field { margin: 0.6rem 0; }
+.artist-field input { width: 100%; max-width: 320px; }
 .go-there { margin: 0.2rem 0 0.4rem; }
 
 /* Tablet: the stage list becomes a row of tabs above the workspace. */
 @media (max-width: 1180px) {
   .shell { grid-template-columns: minmax(0, 1fr) minmax(280px, 320px); }
+  .shell.guide-closed { grid-template-columns: minmax(0, 1fr); }
   .stages { grid-column: 1 / -1; position: static; max-height: none; flex-direction: row; overflow-x: auto; gap: 0.5rem; scrollbar-width: thin; }
   .stage-group { flex-direction: row; align-items: center; }
   .stage-heading, .stage-hint { display: none; }
@@ -116,7 +145,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .score-chip { margin-left: auto; }
   .topbar .title-field { flex: 1 1 8rem; }
   .topbar .title-field input { width: 100%; }
-  .shell { grid-template-columns: minmax(0, 1fr); --stick: 0px; }
+  .shell, .shell.guide-closed { grid-template-columns: minmax(0, 1fr); --stick: 0px; }
+  .rail[hidden] { display: none; }
   .stages { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 0.4rem 0; }
   .rail { display: contents; }
   .guide { order: 1; }

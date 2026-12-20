@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { MusicalKey } from '../music/keys';
 import { getStyle } from '../styles';
-import { LESSONS } from '../lessons';
+import { LESSONS, type LessonMark } from '../lessons';
 import { isViewId, stageForStep, type ViewId } from '../ui/stages';
 import { flatMix, normalizeMix, type ChannelMix } from './mix';
 import { cloneSound, normalizeSound, type Instrument, type Sound } from './sound';
@@ -79,6 +79,18 @@ interface State {
   loadExample: () => void;
   startLesson: (id: string) => void;
   exitLesson: () => void;
+  /** Lessons finished here ('done') or marked as already known ('known'). Nothing is locked: this only guides. */
+  lessonsDone: Record<string, LessonMark>;
+  markLesson: (id: string, mark: LessonMark | null) => void;
+  /** The first-visit choice (start learning, or go straight to the studio) has been made. */
+  welcomed: boolean;
+  setWelcomed: (welcomed: boolean) => void;
+  /** Whether the guide rail (lesson step, coach, recipe) is showing. */
+  guideOpen: boolean;
+  setGuideOpen: (open: boolean) => void;
+  /** Kinds of file exported since the lesson started (djTool, loop, midi, stems, loopStems, rekordbox). Not saved. */
+  exported: string[];
+  noteExport: (kind: string) => void;
   setHighlight: (h: Highlight) => void;
   /** Sections the coach points at ("Show me" on an arrangement tip). */
   sectionHighlight: number[] | null;
@@ -129,6 +141,20 @@ export const useStore = create<State>()(
       highlight: null,
       sectionHighlight: null,
       trackFolder: '',
+      lessonsDone: {},
+      markLesson: (id, mark) =>
+        set((s) => {
+          const lessonsDone = { ...s.lessonsDone };
+          if (mark) lessonsDone[id] = mark;
+          else delete lessonsDone[id];
+          return { lessonsDone };
+        }),
+      welcomed: false,
+      setWelcomed: (welcomed) => set({ welcomed }),
+      guideOpen: true,
+      setGuideOpen: (guideOpen) => set({ guideOpen }),
+      exported: [],
+      noteExport: (kind) => set((s) => (s.exported.includes(kind) ? {} : { exported: [...s.exported, kind] })),
       mixHighlight: null,
       eqHighlight: null,
       soundHighlight: null,
@@ -235,6 +261,9 @@ export const useStore = create<State>()(
         set({
           project: lesson.start(),
           lessonId: id,
+          welcomed: true,
+          guideOpen: true,
+          exported: [],
           // Open the stage the first step is done in.
           view: stageForStep(lesson, lesson.steps[0]),
           highlight: null,
@@ -316,7 +345,15 @@ export const useStore = create<State>()(
     {
       name: 'loopwise-project',
       version: 2,
-      partialize: (s) => ({ project: s.project, lessonId: s.lessonId, trackFolder: s.trackFolder, view: s.view }),
+      partialize: (s) => ({
+        project: s.project,
+        lessonId: s.lessonId,
+        trackFolder: s.trackFolder,
+        view: s.view,
+        lessonsDone: s.lessonsDone,
+        welcomed: s.welcomed,
+        guideOpen: s.guideOpen,
+      }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<State>;
         const project = normalizeProject(p.project);
@@ -328,11 +365,22 @@ export const useStore = create<State>()(
           view: isViewId(p.view) ? p.view : started ? 'beat' : 'lessons',
           lessonId: typeof p.lessonId === 'string' && LESSONS.some((l) => l.id === p.lessonId) ? p.lessonId : null,
           trackFolder: typeof p.trackFolder === 'string' ? p.trackFolder : '',
+          lessonsDone: normalizeMarks(p.lessonsDone),
+          // Anyone with a saved project has been here before.
+          welcomed: p.welcomed === true || started,
+          guideOpen: p.guideOpen !== false,
         };
       },
     },
   ),
 );
+
+function normalizeMarks(v: unknown): Record<string, LessonMark> {
+  const out: Record<string, LessonMark> = {};
+  if (v && typeof v === 'object')
+    for (const [id, m] of Object.entries(v)) if ((m === 'done' || m === 'known') && LESSONS.some((l) => l.id === id)) out[id] = m;
+  return out;
+}
 
 /** The latest measurement, only while it still matches the project. */
 export function useFreshFinish(): FinishReport | null {

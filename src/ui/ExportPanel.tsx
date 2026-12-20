@@ -34,6 +34,7 @@ export function ExportPanel() {
   const trackFolder = useStore((s) => s.trackFolder);
   const setTrackFolder = useStore((s) => s.setTrackFolder);
   const folderOk = isAbsoluteFolder(trackFolder);
+  const { noteExport, setArtist } = useStore.getState();
   const bars = totalBars(project.arrangement);
 
   const run = async (kind: ExportKind) => {
@@ -45,6 +46,7 @@ export function ExportPanel() {
       const name = exportFileName(project, kind);
       const audio = finishAudio(buffer, project);
       download(encodeExport(audio, project, kind), name);
+      noteExport(kind);
       setDone(name);
       setLufs(audio.lufs);
       setReduction(audio.maxReductionDb);
@@ -89,6 +91,7 @@ export function ExportPanel() {
       }
       const name = stemsZipName(project, kind);
       download(zipStore(entries), name, 'application/zip');
+      noteExport(kind === 'djTool' ? 'stems' : 'loopStems');
       setDone(name);
     } catch (e) {
       alert(`Stem export failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -105,6 +108,10 @@ export function ExportPanel() {
       <p className="muted">
         The DJ tool is your arrangement: {bars} bars ({formatTime(bars * barDuration(project.bpm))}). Change it in Arrange.
       </p>
+      <label className="field artist-field">
+        <span>Artist (written into every file, with the title, BPM and key)</span>
+        <input value={project.artist} placeholder="Your artist name" maxLength={80} onChange={(e) => setArtist(e.target.value)} />
+      </label>
       <ul className="tags">
         <li>
           <b>BPM</b> {project.bpm}
@@ -135,6 +142,7 @@ export function ExportPanel() {
           onClick={() => {
             const name = midiFileName(project);
             download(encodeMidi(project), name, 'audio/midi');
+            noteExport('midi');
             setDone(name);
           }}
         >
@@ -156,6 +164,7 @@ export function ExportPanel() {
           onClick={() => {
             const name = rekordboxFileName(project);
             download(new TextEncoder().encode(rekordboxXml(project, trackFolder)), name, 'application/xml');
+            noteExport('rekordbox');
             setDone(name);
           }}
         >

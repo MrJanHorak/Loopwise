@@ -4,7 +4,16 @@ Lessons live in `src/lessons/index.ts`. Each one loads a starting project, then 
 
 Starting a lesson replaces the current project; if there is work in it, the app asks first. **Exit** leaves the lesson and keeps the project as it is.
 
-## All fifteen lessons
+## Lessons are optional
+
+Nothing in the studio is locked behind a lesson. Lessons guide; they don't gate.
+
+- **First visit.** The Lessons page asks once: *I'm new* starts Lesson 1, *I make music already* opens the studio. A link marks every lesson as known, for someone who did them on another device or account. Anyone who already has a saved project skips the question.
+- **Progress.** A lesson you finish is marked **Done**, and stays done even if you change the project afterwards. **I know this** on a lesson card marks it **Known**, which skips it; **Unmark** undoes that. The progress is saved in the browser with the project (`lessonsDone` in the store).
+- **Next up.** The Lessons page suggests the first lesson, in order, that is neither done nor known. A finished lesson offers it too, next to *Keep working on this*.
+- **All done.** Once every lesson is done or known, the page says so and offers to hide the guide. The coach score in the top bar shows and hides the guide (lesson step, coach and recipe) at any time, so the workspace can use the full width.
+
+## All sixteen lessons
 
 | Level | Skill | Lesson | Style | Steps |
 |---|---|---|---|---|
@@ -23,8 +32,9 @@ Starting a lesson replaces the current project; if there is work in it, the app 
 | 7 | Mixing | Fix a muddy mix | House | Low end in the middle · Keep the low end dry · Cut the mud · Let the kick push: sidechain · Balance the levels · Add space and width |
 | 7 | Mixing | Carve space with EQ | House | Take the boom out of the chords · Cut the mud · Let the melody through · Tame the hats · Give the kick its click · Coach check |
 | 8 | Finishing | Finish it and match a reference | House | Measure the track · Fill out the low end · Clear the mud · Tame the hats · Loud, but not squashed · Compare with a reference · Coach check |
+| 9 | Pro | Take it to a DAW | House | Put your name on it · Bounce a reference · Export the stems · Export the MIDI |
 
-**Coming soon:** Level 9, *Finish it in a DAW*: take your stems and MIDI into a free DAW, swap in your own sounds and finish the track there.
+The Level 9 lesson checks real exports: the `exported` list in `LessonContext` holds the kinds of file exported since the lesson started (`djTool`, `loop`, `midi`, `stems`, `loopStems`, `rekordbox`). Its outro walks through setting up the DAW session.
 
 The UK garage, amapiano and Afrobeats lessons start with the style's chords already placed, so they stay about the groove. The mixing, EQ and finishing lessons start from a finished arrangement with problems built in, for the learner to fix.
 
@@ -44,6 +54,7 @@ Most checks read the project, for example `p.bpm` or the hits in `p.pattern.kick
 - `finish`: the last measurement from Finish & compare. It is kept even after the project changes, so nudging a fader doesn't undo progress.
 - `fresh`: whether that measurement still matches the project. Final checks require it.
 - `reference`: whether a reference track has been loaded and measured.
+- `exported`: the kinds of file exported since the lesson started.
 
 Most lessons end with a **Coach check** (score 85 or more). That makes the learner read and act on the coach, and it means a finished lesson is a loop the coach is happy with.
 

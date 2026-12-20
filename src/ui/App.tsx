@@ -17,13 +17,21 @@ import { useStore } from '../project/store';
 import { useCoachReport } from './useCoach';
 import type { ViewId } from './stages';
 
+/** The coach score. It also shows and hides the guide (lesson step, coach, recipe) on the right. */
 function ScoreChip() {
   const { score } = useCoachReport();
+  const open = useStore((s) => s.guideOpen);
   const grade = score >= 90 ? 'great' : score >= 70 ? 'good' : 'work';
   return (
-    <a className={`score-chip ${grade}`} href="#coach" title="Coach score: the tips are in the Coach panel" aria-label={`Coach score ${score} out of 100`}>
+    <button
+      className={`score-chip ${grade}${open ? '' : ' closed'}`}
+      title={open ? 'Coach score. Click to hide the guide and give the studio more room.' : 'Coach score. Click to show the coach and lesson guide.'}
+      aria-label={`Coach score ${score} out of 100. ${open ? 'Hide' : 'Show'} the guide`}
+      aria-expanded={open}
+      onClick={() => useStore.getState().setGuideOpen(!open)}
+    >
       {score}
-    </a>
+    </button>
   );
 }
 
@@ -63,6 +71,7 @@ function ArrangeStage() {
 export function App() {
   const { playing, step, toggle } = usePlayer();
   const view = useStore((s) => s.view);
+  const guideOpen = useStore((s) => s.guideOpen);
   // The sticky stage list and guide sit just under the top bar, whose height changes as it wraps.
   const topbar = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -108,7 +117,7 @@ export function App() {
         <Transport playing={playing} onToggle={() => void toggle()} />
         <ScoreChip />
       </header>
-      <div className="shell">
+      <div className={`shell${guideOpen ? '' : ' guide-closed'}`}>
         <StageNav />
         <main className="workspace">
           {views.map(([id, node]) => (
@@ -117,7 +126,10 @@ export function App() {
             </div>
           ))}
         </main>
-        <aside className="rail" aria-label="Guide">
+        <aside className="rail" aria-label="Guide" hidden={!guideOpen}>
+          <button className="link small rail-hide" onClick={() => useStore.getState().setGuideOpen(false)} title="The coach score at the top brings it back">
+            Hide guide ›
+          </button>
           <LessonGuide />
           <div id="coach">
             <CoachPanel />

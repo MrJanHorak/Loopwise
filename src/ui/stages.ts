@@ -50,6 +50,7 @@ const SKILL_STAGE: Record<string, StageId> = {
   'Sound design': 'sound',
   Mixing: 'mix',
   Finishing: 'finish',
+  Pro: 'finish',
 };
 
 /** Where a lesson step is done: its own `stage`, the cells it highlights, or the lesson's skill. */

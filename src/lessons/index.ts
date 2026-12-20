@@ -29,9 +29,14 @@ export interface LessonContext {
   fresh: boolean;
   /** A reference track has been loaded and measured. */
   reference: boolean;
+  /** Kinds of file exported since the lesson started: djTool, loop, midi, stems, loopStems, rekordbox. */
+  exported: string[];
 }
 
-export const NO_CONTEXT: LessonContext = { finish: null, fresh: false, reference: false };
+export const NO_CONTEXT: LessonContext = { finish: null, fresh: false, reference: false, exported: [] };
+
+/** 'done': finished in Loopwise. 'known': marked as already known, to skip it. */
+export type LessonMark = 'done' | 'known';
 
 export interface Lesson {
   id: string;
@@ -1132,6 +1137,64 @@ export const AFROBEATS_LESSON_2: Lesson = {
   outro: 'You built an Afrobeats groove on the 3-3-2: rims, bass and kick all bounce against the claps on 2 and 4. Try moving one bass note off the 3-3-2 and hear how the groove changes.',
 };
 
+const DEFAULT_TITLE = 'Untitled groove';
+const DEFAULT_ARTIST = newProject().artist;
+const exportedKind = (kind: string) => (_p: Project, ctx: LessonContext) => ctx.exported.includes(kind);
+
+export const DAW_LESSON_9: Lesson = {
+  id: 'daw-9-take-it-further',
+  level: 9,
+  skill: 'Pro',
+  title: 'Take it to a DAW',
+  styleId: 'house',
+  summary: 'Export a reference bounce, stems and MIDI, so you can finish the track in any DAW with your own sounds.',
+  start: () => {
+    const style = getStyle('house');
+    return newProject({
+      title: DEFAULT_TITLE,
+      styleId: 'house',
+      bpm: style.tempo.typical,
+      key: style.defaultKey,
+      pattern: structuredClone(style.example),
+      notes: style.exampleNotes ? style.exampleNotes() : [],
+      harmonyBars: 4,
+    });
+  },
+  steps: [
+    {
+      title: 'Put your name on it',
+      instruction: 'Give the track a title in the top bar, and type your artist name in Export (in Finish & export).',
+      why: 'Every file Loopwise exports carries the title, artist, BPM and key. DJ software and DAWs show them, and file names use them, so a folder of stems called "Untitled groove" a month from now tells you nothing.',
+      hint: 'Anything but "Untitled groove" works as a title, and anything but "Loopwise producer" as an artist. The artist field is just above the export buttons.',
+      stage: 'finish',
+      check: (p) => ![DEFAULT_TITLE, ''].includes(p.title.trim()) && ![DEFAULT_ARTIST, ''].includes(p.artist.trim()),
+    },
+    {
+      title: 'Bounce a reference',
+      instruction: 'Press "Export DJ tool (WAV)". This is the finished, mastered track as it sounds now.',
+      why: 'Once you start swapping sounds in a DAW it is easy to lose what made the track work. Keep this bounce on a muted track in the DAW and switch to it now and then: if your new version sounds worse, you will hear it at once.',
+      hint: 'Wait for the progress to reach 100%. The file lands in your downloads folder.',
+      check: exportedKind('djTool'),
+    },
+    {
+      title: 'Export the stems',
+      instruction: 'Press "Export stems (ZIP)". You get one WAV per part: kick, drums, bass, chords, melody and the build-up effects.',
+      why: 'Stems let you keep the parts you like and replace the rest. They all start at bar 1 and run the full length, so dropped in at the start of a DAW project set to the same BPM, they line up exactly. They are left unmastered with 6 dB of headroom, so you mix and master them in the DAW instead of fighting a limiter.',
+      hint: 'Stems render one part at a time, so this takes a little longer than the WAV.',
+      check: exportedKind('stems'),
+    },
+    {
+      title: 'Export the MIDI',
+      instruction: 'Press "Export MIDI (4 bars)".',
+      why: 'MIDI is the notes, not the sound. Drop it on any synth or sampler in a DAW and the same chords, bass and drums play through new sounds: try a free synth like Vital or Surge XT on the chords. The drums use the General MIDI map, so they land on the right pads of most drum kits.',
+      hint: 'The MIDI is the 4-bar loop. Copy it along the timeline in the DAW to cover the arrangement.',
+      check: exportedKind('midi'),
+    },
+  ],
+  outro:
+    'You have everything to finish the track anywhere. In the DAW (Reaper, Waveform Free and LMMS cost nothing to start): set the tempo to this BPM, drop the stems at bar 1, put the MIDI on new instruments, and mute the stem each one replaces. Keep the reference bounce on a muted track to compare. Then come back to Loopwise to sketch the next idea.',
+};
+
 export const LESSONS: Lesson[] = [
   HOUSE_LESSON_1,
   TRAP_LESSON_1,
@@ -1148,17 +1211,11 @@ export const LESSONS: Lesson[] = [
   MIX_LESSON_7,
   EQ_LESSON_7,
   FINISH_LESSON_8,
+  DAW_LESSON_9,
 ];
 
 /** Levels on the skill tree that have no lesson yet, shown as "coming soon" in the lesson list. */
-export const COMING_SOON: { level: number; skill: string; title: string; summary: string }[] = [
-  {
-    level: 9,
-    skill: 'Pro',
-    title: 'Finish it in a DAW',
-    summary: 'Take your stems and MIDI into a free DAW, swap in your own sounds and finish the track there.',
-  },
-];
+export const COMING_SOON: { level: number; skill: string; title: string; summary: string }[] = [];
 
 /** Index of the first step not yet completed (steps must be done in order). */
 export function progress(lesson: Lesson, p: Project, ctx: LessonContext = NO_CONTEXT): number {

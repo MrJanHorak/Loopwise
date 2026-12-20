@@ -62,7 +62,7 @@ describe('finishing lesson', () => {
   it('walks from a thin, muddy, hissy, quiet track to a finished one', () => {
     const L = FINISH_LESSON_8;
     const p = L.start();
-    const ctx = (r: FinishReport | null, extra: Partial<LessonContext> = {}): LessonContext => ({ finish: r, fresh: true, reference: false, ...extra });
+    const ctx = (r: FinishReport | null, extra: Partial<LessonContext> = {}): LessonContext => ({ finish: r, fresh: true, reference: false, exported: [], ...extra } as LessonContext);
     expect(progress(L, p, ctx(null))).toBe(0);
     const start = report({ bands: [-13.8, -4.6, -2.7, -14, -16, -12], masterTarget: null, lufs: -14, maxReductionDb: 0 });
     expect(ids(start, p)).toEqual(['finishThin', 'finishMud', 'finishBright', 'finishQuiet']);
@@ -85,14 +85,14 @@ describe('finishing lesson', () => {
 
   it('does not count squashed loudness', () => {
     const p = { ...FINISH_LESSON_8.start(), masterTarget: -9 };
-    const c = (r: FinishReport): LessonContext => ({ finish: r, fresh: true, reference: true });
+    const c = (r: FinishReport): LessonContext => ({ finish: r, fresh: true, reference: true, exported: [] });
     expect(progress(FINISH_LESSON_8, p, c(report({ masterTarget: -9, lufs: -9.2, maxReductionDb: 8.3 })))).toBe(4);
   });
 
-  it('completes the level list: every level 1-8 has a lesson', () => {
+  it('completes the level list: every level 1-9 has a lesson', () => {
     const levels = new Set(LESSONS.map((l) => l.level));
-    for (let lv = 1; lv <= 8; lv++) expect(levels.has(lv), `level ${lv}`).toBe(true);
-    expect(COMING_SOON.map((c) => c.level)).toEqual([9]);
+    for (let lv = 1; lv <= 9; lv++) expect(levels.has(lv), `level ${lv}`).toBe(true);
+    expect(COMING_SOON).toEqual([]);
   });
 
   it('starting a lesson clears old measurements', () => {

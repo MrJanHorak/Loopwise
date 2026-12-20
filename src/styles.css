@@ -267,3 +267,30 @@ details summary { cursor: pointer; color: var(--accent2); }
 .sound-knob em { font-style: normal; font-size: 0.74rem; color: var(--muted); }
 .sound-knob .sk-label b { font-weight: 600; color: var(--accent2); font-variant-numeric: tabular-nums; }
 .sound-knob button { align-self: flex-start; }
+
+/* Finish & compare */
+.finish-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1rem; }
+.finish-controls .master-field { margin: 0; }
+.stale { color: var(--warn); font-size: 0.82rem; align-self: center; }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.6rem; margin-top: 0.75rem; }
+.readout { background: var(--panel2); border-radius: 10px; padding: 0.5rem 0.75rem; }
+.readout h3 { margin: 0 0 0.3rem; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.readout dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; margin: 0; font-size: 0.85rem; }
+.readout dt { color: var(--muted); cursor: help; }
+.readout dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.bands { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.band { display: grid; grid-template-columns: 7.5rem 1fr 5.5rem; gap: 0.5rem; align-items: center; font-size: 0.82rem; }
+.band-label em { font-style: normal; color: var(--muted); font-size: 0.72rem; margin-left: 0.35rem; }
+.band-bars { display: flex; flex-direction: column; gap: 2px; background: var(--panel2); border-radius: 4px; padding: 2px; }
+.band-bars .bar { display: block; height: 7px; border-radius: 3px; }
+.band-bars .bar.mine { background: var(--accent); }
+.band-bars .bar.ref { background: #60a5fa; }
+.band-val { text-align: right; font-variant-numeric: tabular-nums; }
+.reference { margin-top: 0.9rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+.reference h3 { margin: 0 0 0.2rem; font-size: 0.95rem; }
+.button-like { display: inline-block; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.8rem; cursor: pointer; }
+.button-like:hover { border-color: #4a5160; }
+.button-like.disabled { opacity: 0.5; cursor: default; }
+.ab { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.6rem; }
+.ab p { flex-basis: 100%; margin: 0; }
+.check-label { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; }

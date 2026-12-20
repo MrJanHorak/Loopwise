@@ -6,6 +6,7 @@ import { hasKick, isDrop, isDrumsOnly, totalBars, type Section } from '../engine
 import { flatMix } from '../project/mix';
 import { cloneSound } from '../project/sound';
 import { pitchClassOf } from '../coach/analyze';
+import { finishFindings, type FinishReport } from '../coach/finish';
 
 export interface LessonStep {
   title: string;
@@ -14,8 +15,20 @@ export interface LessonStep {
   why: string;
   hint: string;
   highlight?: { track: PartId; steps: number[] }[];
-  check: (p: Project) => boolean;
+  check: (p: Project, ctx: LessonContext) => boolean;
 }
+
+/** What lessons can see besides the project: the finishing measurements. */
+export interface LessonContext {
+  /** The last measurement, even if the project changed since (so tweaking a fader does not undo progress). */
+  finish: FinishReport | null;
+  /** Whether that measurement still matches the project. */
+  fresh: boolean;
+  /** A reference track has been loaded and measured. */
+  reference: boolean;
+}
+
+export const NO_CONTEXT: LessonContext = { finish: null, fresh: false, reference: false };
 
 export interface Lesson {
   id: string;
@@ -602,16 +615,95 @@ export const MIX_LESSON_7: Lesson = {
   outro: 'Clean low end, a pumping sidechain, balanced levels and some space: that is the core of every mix. Export it and compare it with the muddy version in Check loudness: a clean mix can usually go louder before the limiter has to squash it.',
 };
 
-export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4, ARRANGE_LESSON_5, SOUND_LESSON_6, MIX_LESSON_7];
+const measuredIds = (p: Project, r: FinishReport | null) => (r ? finishFindings(r, p, []).map((f) => f.id) : null);
+
+export const FINISH_LESSON_8: Lesson = {
+  id: 'finish-8-reference',
+  level: 8,
+  skill: 'Finishing',
+  title: 'Finish it and match a reference',
+  styleId: 'house',
+  summary: 'The track is written and arranged, but it sounds small, muddy and hissy next to a real record. Measure it, fix the balance, master it to club loudness and compare it with a reference.',
+  start: () => {
+    const p = ARRANGE_LESSON_5.start();
+    const mix = flatMix();
+    mix.kick = { ...mix.kick, level: -12 };
+    mix.bass = { ...mix.bass, level: -18 };
+    mix.keys = { ...mix.keys, level: 6 };
+    mix.closedHat = { ...mix.closedHat, level: 6 };
+    mix.openHat = { ...mix.openHat, level: 6 };
+    return { ...p, title: 'Almost finished', arrangement: newProject().arrangement, mix, sound: cloneSound(), masterTarget: null };
+  },
+  steps: [
+    {
+      title: 'Measure the track',
+      instruction: 'In "Finish & compare", press Measure. Loopwise renders the drop as it would be exported and reads its loudness and tonal balance.',
+      why: 'Ears get used to a sound within minutes, and small speakers hide the low end. Measuring gives you a second opinion that does not get tired.',
+      hint: 'The bars show how the energy spreads from sub to air.',
+      check: (_p, c) => c.finish !== null,
+    },
+    {
+      title: 'Fill out the low end',
+      instruction: 'The coach says the low end is thin. Raise the kick and bass faders in the Mixer, then measure again.',
+      why: 'In dance music the sub carries more energy than anything else: it is what moves people on a club system. On laptop speakers you can barely hear it, which is why tracks made on laptops often come out thin.',
+      hint: 'Try putting both back near 0 dB. Watch the Sub bar grow.',
+      check: (p, c) => { const ids = measuredIds(p, c.finish); return !!ids && !ids.includes('finishThin'); },
+    },
+    {
+      title: 'Clear the mud',
+      instruction: 'The chords are 6 dB too loud and pile up in the low mids. Turn them down toward 0 dB (a low cut of 200 Hz on chords and melody helps too), then measure again.',
+      why: 'Chords played low pile energy into 250–800 Hz, right above the bass. Clearing that range lets the bassline speak and makes the whole mix sound more open.',
+      hint: 'The Low mids bar should sit clearly below the Bass bar.',
+      check: (p, c) => { const ids = measuredIds(p, c.finish); return !!ids && !ids.includes('finishThin') && !ids.includes('finishMud'); },
+    },
+    {
+      title: 'Tame the hats',
+      instruction: 'The hats are louder than the music. Turn them down (or lower their Brightness), then measure again.',
+      why: 'The ear is very sensitive to high frequencies, and a club system plays them loud. Too much air sounds exciting for a minute and tiring after that, and DJs often boost highs, which makes it worse.',
+      hint: 'The Air bar should end up below the Mids bar.',
+      check: (p, c) => { const ids = measuredIds(p, c.finish); return !!ids && !['finishThin', 'finishMud', 'finishBright'].some((id) => ids.includes(id)); },
+    },
+    {
+      title: 'Loud, but not squashed',
+      instruction: 'Mastering is off, so the track is quieter than club records. Pick a Mastering target and measure. Aim for −12 LUFS or louder with no more than 6 dB of limiting.',
+      why: 'A limiter turns the loudest moments down so the whole track can be turned up. A little is invisible. Too much flattens every kick, and a DJ can always turn a track up but can never undo squashing.',
+      hint: 'Try Club (−9) and look at the limiter number. Then compare with Balanced (−11).',
+      check: (p, c) => !!c.finish && c.finish.masterTarget !== null && c.finish.lufs >= -12 && c.finish.targetReached && c.finish.maxReductionDb <= 6 && p.masterTarget !== null,
+    },
+    {
+      title: 'Compare with a reference',
+      instruction: 'Load a reference: a finished house track you like (it stays on your computer), or the built-in house reference. Play A/B with levels matched.',
+      why: 'Every producer checks against a record they trust. Matching levels matters: louder always sounds better for a moment, so without it you compare loudness, not the mix.',
+      hint: 'Look at where the bars differ by more than about 3 dB.',
+      check: (_p, c) => c.reference,
+    },
+    {
+      title: 'Coach check',
+      instruction: 'Measure one last time with everything fixed: no finishing tips left and a score of 85 or more.',
+      why: 'This is the version you export. The coach now checks it as a DJ would hear it.',
+      hint: 'If a tip came back, the last change moved something else. That is normal: mixing is going round the loop a few times.',
+      check: (p, c) =>
+        c.fresh && !!c.finish && analyze(p, getStyle(p.styleId), c.finish).score >= 85 && !(measuredIds(p, c.finish) ?? ['x']).length,
+    },
+  ],
+  outro: 'You measured, balanced, mastered and referenced a track: the finishing loop every producer goes round before a release. Export the DJ tool now: it is club loud, true-peak safe and ready to play.',
+};
+
+export const LESSONS: Lesson[] = [HOUSE_LESSON_1, TRAP_LESSON_1, BOOMBAP_LESSON_2, RNB_LESSON_3, HOOK_LESSON_4, ARRANGE_LESSON_5, SOUND_LESSON_6, MIX_LESSON_7, FINISH_LESSON_8];
 
 /** Levels on the skill tree that have no lesson yet, shown as "coming soon" in the lesson list. */
-export const COMING_SOON = [
-  { level: 8, skill: 'Finishing', title: 'Match a reference track', summary: 'Loudness, true peak and A/B against a pro track: the last 10% that makes it club-ready.' },
+export const COMING_SOON: { level: number; skill: string; title: string; summary: string }[] = [
+  {
+    level: 9,
+    skill: 'Pro',
+    title: 'Finish it in a DAW',
+    summary: 'Take your stems and MIDI into a free DAW, swap in your own sounds and finish the track there.',
+  },
 ];
 
 /** Index of the first step not yet completed (steps must be done in order). */
-export function progress(lesson: Lesson, p: Project): number {
+export function progress(lesson: Lesson, p: Project, ctx: LessonContext = NO_CONTEXT): number {
   let i = 0;
-  while (i < lesson.steps.length && lesson.steps[i].check(p)) i++;
+  while (i < lesson.steps.length && lesson.steps[i].check(p, ctx)) i++;
   return i;
 }

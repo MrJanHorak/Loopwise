@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CoachPanel } from './CoachPanel';
 import { ExportPanel } from './ExportPanel';
 import { LessonCatalog, LessonGuide } from './LessonPanel';
@@ -16,19 +16,21 @@ import { usePlayer } from './usePlayer';
 import { useStore } from '../project/store';
 import { useCoachReport } from './useCoach';
 import type { ViewId } from './stages';
+import { usePhone } from './usePhone';
+import { GuidePeek } from './GuidePeek';
 
-/** The coach score. It also shows and hides the guide (lesson step, coach, recipe) on the right. */
-function ScoreChip() {
+/** The coach score. It also shows and hides the guide (lesson step, coach, recipe): the side column, or the sheet on phones. */
+function ScoreChip({ phone }: { phone: boolean }) {
   const { score } = useCoachReport();
-  const open = useStore((s) => s.guideOpen);
+  const open = useStore((s) => (phone ? s.sheetOpen : s.guideOpen));
   const grade = score >= 90 ? 'great' : score >= 70 ? 'good' : 'work';
   return (
     <button
-      className={`score-chip ${grade}${open ? '' : ' closed'}`}
+      className={`score-chip ${grade}${open || phone ? '' : ' closed'}`}
       title={open ? 'Coach score. Click to hide the guide and give the studio more room.' : 'Coach score. Click to show the coach and lesson guide.'}
       aria-label={`Coach score ${score} out of 100. ${open ? 'Hide' : 'Show'} the guide`}
       aria-expanded={open}
-      onClick={() => useStore.getState().setGuideOpen(!open)}
+      onClick={() => (phone ? useStore.getState().setSheetOpen(!open) : useStore.getState().setGuideOpen(!open))}
     >
       {score}
     </button>
@@ -72,6 +74,16 @@ export function App() {
   const { playing, step, toggle } = usePlayer();
   const view = useStore((s) => s.view);
   const guideOpen = useStore((s) => s.guideOpen);
+  const sheetOpen = useStore((s) => s.sheetOpen);
+  const phone = usePhone();
+  // Phones show only play, tempo and the score up top; the rest of the track settings fold out.
+  const [trackOpen, setTrackOpen] = useState(false);
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && useStore.getState().setSheetOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheetOpen]);
   // The sticky stage list and guide sit just under the top bar, whose height changes as it wraps.
   const topbar = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -107,7 +119,7 @@ export function App() {
   ];
   return (
     <div className="app">
-      <header className="topbar" ref={topbar}>
+      <header className={`topbar${trackOpen ? ' more' : ''}`} ref={topbar}>
         <div className="brand">
           <span className="logo" aria-hidden>
             ◎
@@ -115,7 +127,10 @@ export function App() {
           Loopwise
         </div>
         <Transport playing={playing} onToggle={() => void toggle()} />
-        <ScoreChip />
+        <button className="ghost small track-toggle" aria-expanded={trackOpen} onClick={() => setTrackOpen(!trackOpen)}>
+          Track {trackOpen ? '▴' : '▾'}
+        </button>
+        <ScoreChip phone={phone} />
       </header>
       <div className={`shell${guideOpen ? '' : ' guide-closed'}`}>
         <StageNav />
@@ -126,7 +141,9 @@ export function App() {
             </div>
           ))}
         </main>
-        <aside className="rail" aria-label="Guide" hidden={!guideOpen}>
+        {phone && sheetOpen && <div className="sheet-backdrop" onClick={() => useStore.getState().setSheetOpen(false)} />}
+        <aside className={`rail${sheetOpen ? ' open' : ''}`} aria-label="Guide" hidden={!guideOpen && !phone}>
+          {phone && <GuidePeek />}
           <button className="link small rail-hide" onClick={() => useStore.getState().setGuideOpen(false)} title="The coach score at the top brings it back">
             Hide guide ›
           </button>

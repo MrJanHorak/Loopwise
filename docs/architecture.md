@@ -69,7 +69,12 @@ docs/          these pages
 - **Workspace** (middle): only the current stage. Every stage stays mounted and the others are hidden, so switching never stops an export, a measurement or an A/B comparison.
 - **Guide rail** (right, sticky, scrolls on its own): the current lesson step, the coach and the style's recipe card.
 
-Below 1180 px the stage list becomes a row of tabs. Below 820 px everything is one column, with the lesson step above the workspace.
+Below 1180 px the stage list becomes a row of tabs above the workspace.
+
+**Phones (820 px and below)** get their own layout (`usePhone()` in `src/ui/usePhone.ts` matches the same breakpoint):
+- The top bar stays at the top with only play, tempo, a **Track ▾** button that folds out title, style, swing and key, and the coach score.
+- The stages are a tab bar along the bottom: an icon and a short name each, with a red dot on stages that have coach tips.
+- The guide is a sheet above the tabs. Collapsed, it peeks out with the current lesson step (or the coach's top tip) so you always see what to do next (`GuidePeek.tsx`). Tap it, or the coach score, to pull it up; tap outside, press Escape, or switch stage to put it away. Switching stage closes it (`setView` does), so **Show me** and **Go to…** land on the stage itself.
 
 ## Testing
 
